@@ -197,7 +197,7 @@ class CareAdminController extends Controller
         $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
-            'channel' => ['required', 'in:web,email,whatsapp'],
+            'channel' => ['required', 'in:web,email,whatsapp,email_whatsapp'],
         ]);
 
         $this->careService->sendReply(
@@ -210,8 +210,10 @@ class CareAdminController extends Controller
 
         $this->syncToElearningComplaint($ticket->fresh(), $validated['body']);
 
+        $channelLabel = $validated['channel'] === 'email_whatsapp' ? 'EMAIL & WHATSAPP' : strtoupper($validated['channel']);
+
         return redirect()->route('care.admin.ticket', $ticket->ticket_number)
-            ->with('success', 'Balasan terkirim melalui kanal ' . strtoupper($validated['channel']) . '.');
+            ->with('success', 'Balasan terkirim melalui kanal ' . $channelLabel . '.');
     }
 
     private function syncToElearningComplaint(Ticket $ticket, ?string $replyBody): void

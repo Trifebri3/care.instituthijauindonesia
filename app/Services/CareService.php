@@ -239,10 +239,11 @@ class CareService
             $this->transitionStatus($ticket, 'in_progress', $agentId, 'Balasan dikirim via ' . strtoupper($channel));
         }
 
-        if ($channel === 'email' && !empty($ticket->requester_email)) {
+        if (in_array($channel, ['email', 'email_whatsapp'], true) && !empty($ticket->requester_email)) {
             $itSupport = (string) config('services.care_emails.it_support', 'itsupport@instituthijauindonesia.or.id');
             $this->dispatchEmail($ticket->requester_email, '[' . $ticket->ticket_number . '] Balasan: ' . $ticket->subject, $body, $itSupport);
-        } elseif ($channel === 'whatsapp' && !empty($ticket->requester_phone)) {
+        }
+        if (in_array($channel, ['whatsapp', 'email_whatsapp'], true) && !empty($ticket->requester_phone)) {
             $this->dispatchWhatsApp($ticket->requester_phone, "[CARE {$ticket->ticket_number}]\n{$body}");
         }
 

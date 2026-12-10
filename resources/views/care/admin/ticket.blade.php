@@ -55,8 +55,9 @@
                             <label class="text-xs font-black text-slate-800">Balas Pengguna (Omnichannel)</label>
                             <select name="channel" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold">
                                 <option value="web">Portal Web</option>
-                                <option value="email" @selected(!empty($ticket->requester_email))>Kirim ke Email</option>
-                                <option value="whatsapp">Kirim ke WhatsApp</option>
+                                <option value="email" @selected(!empty($ticket->requester_email) && empty($ticket->requester_phone))>Kirim ke Email</option>
+                                <option value="whatsapp" @selected(empty($ticket->requester_email) && !empty($ticket->requester_phone))>Kirim ke WhatsApp</option>
+                                <option value="email_whatsapp" @selected(!empty($ticket->requester_email) && !empty($ticket->requester_phone))>Kirim ke Email &amp; WhatsApp</option>
                             </select>
                         </div>
                         <textarea name="body" rows="3" placeholder="Tulis balasan solusi untuk pengguna..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required></textarea>
