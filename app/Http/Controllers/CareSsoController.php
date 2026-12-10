@@ -12,8 +12,8 @@ class CareSsoController extends Controller
 {
     public function redirectToPortal()
     {
-        $portalUrl = (string) config('services.portal.url', 'https://program.instituthijauindonesia.or.id');
-        return redirect()->away($portalUrl . '/sso/authorize?redirect=' . urlencode(route('sso.callback')));
+        $portalUrl = rtrim((string) config('services.portal.url', 'https://program.instituthijauindonesia.or.id'), '/');
+        return redirect()->away($portalUrl . '/sso/care');
     }
 
     public function callback(Request $request)
