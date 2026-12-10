@@ -407,7 +407,9 @@ class CareService
     public function sendFiveHourWhatsAppDigest(bool $force = false): array
     {
         $cutoff = now()->subHours(5);
+        $staffRoles = ['super_admin', 'service_manager', 'department_admin', 'service_agent', 'technical_support', 'approver'];
         $admins = User::with('department:id,name')
+            ->whereIn('role', $staffRoles)
             ->where('notify_whatsapp', true)
             ->whereNotNull('whatsapp_number')
             ->where('whatsapp_number', '!=', '')
@@ -425,7 +427,16 @@ class CareService
             }
 
             $baseQuery = Ticket::query()->whereNotIn('status', ['resolved', 'closed']);
-            if ($admin->department_id) {
+            if ($admin->role === 'department_admin') {
+                $managedIds = $admin->getManagedProgramIds();
+                if (!empty($managedIds)) {
+                    $baseQuery->whereIn('context_json->program_id', $managedIds);
+                } elseif ($admin->department_id) {
+                    $baseQuery->where('department_id', $admin->department_id);
+                } else {
+                    $baseQuery->whereRaw('1 = 0');
+                }
+            } elseif ($admin->department_id) {
                 $baseQuery->where('department_id', $admin->department_id);
             }
 
@@ -439,10 +450,31 @@ class CareService
             $inProgressCount = $totalOpen - $newCount;
             $deptLabel = $admin->department?->name ?? ($admin->specialty_label ?: 'Semua Bidang');
 
+            $categoryBreakdown = (clone $baseQuery)
+                ->leftJoin('service_categories', 'tickets.service_category_id', '=', 'service_categories.id')
+                ->selectRaw("COALESCE(service_categories.name, 'Lainnya') as category_name, count(*) as total")
+                ->groupBy('category_name')
+                ->orderByDesc('total')
+                ->get();
+
+            $catLines = $categoryBreakdown
+                ->map(fn ($row) => "- {$row->category_name}: *{$row->total} tiket*")
+                ->implode("\n");
+
+            $platformBreakdown = (clone $baseQuery)
+                ->selectRaw('source_platform, count(*) as total')
+                ->groupBy('source_platform')
+                ->orderByDesc('total')
+                ->get()
+                ->map(fn ($row) => strtoupper((string) $row->source_platform) . ": {$row->total}")
+                ->implode(' | ');
+
             $waText = "Halo {$admin->name} ({$deptLabel}),\n"
-                . "Pengingat berkala 5 jam CARE IHI: saat ini ada *{$totalOpen} pengaduan/tiket* yang perlu diselesaikan pada bidang Anda "
-                . "({$newCount} tiket baru, {$inProgressCount} sedang diproses).\n"
-                . "Silakan buka Dashboard CARE: " . url('/admin');
+                . "Laporan berkala 5 jam *CARE Melayani IHI*:\n"
+                . "Total belum selesai: *{$totalOpen} tiket* ({$newCount} baru, {$inProgressCount} diproses)\n\n"
+                . "*Rincian Per Kategori:*\n{$catLines}\n\n"
+                . ($platformBreakdown ? "*Sumber Platform:* {$platformBreakdown}\n\n" : '')
+                . "Buka Dashboard CARE: " . url('/admin');
 
             $this->dispatchWhatsApp($admin->whatsapp_number, $waText);
             $admin->update(['last_wa_digest_at' => now()]);
@@ -452,7 +484,11 @@ class CareService
                 'action' => 'care.wa_digest_sent',
                 'target_type' => 'user',
                 'target_id' => $admin->id,
-                'details_json' => ['open_tickets' => $totalOpen, 'department' => $deptLabel],
+                'details_json' => [
+                    'open_tickets' => $totalOpen,
+                    'department' => $deptLabel,
+                    'by_category' => $categoryBreakdown->pluck('total', 'category_name')->all(),
+                ],
                 'created_at' => now(),
             ]);
 
@@ -462,6 +498,8 @@ class CareService
                 'phone' => $admin->whatsapp_number,
                 'department' => $deptLabel,
                 'open_tickets' => $totalOpen,
+                'by_category' => $categoryBreakdown->pluck('total', 'category_name')->all(),
+                'message_preview' => $waText,
             ];
         }
 

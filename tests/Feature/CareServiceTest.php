@@ -326,5 +326,25 @@ class CareServiceTest extends TestCase
             ->assertOk()
             ->assertSee($t12)
             ->assertSee($t99);
+
+        // 5-hour WA digest hanya untuk petugas/admin & memuat rincian per kategori
+        $publicUser = User::factory()->create([
+            'name' => 'Peserta Biasa',
+            'email' => 'peserta.wa@example.com',
+            'role' => 'public_user',
+            'notify_whatsapp' => true,
+            'whatsapp_number' => '628111111111',
+        ]);
+        $superAdmin->update([
+            'notify_whatsapp' => true,
+            'whatsapp_number' => '628222222222',
+        ]);
+
+        $digest = app(\App\Services\CareService::class)->sendFiveHourWhatsAppDigest(true);
+        $this->assertSame(1, $digest['sent']);
+        $this->assertSame(2, $digest['details'][0]['open_tickets']);
+        $this->assertArrayHasKey('Aduan & Pengaduan', $digest['details'][0]['by_category']);
+        $this->assertArrayHasKey('Permohonan & Perizinan', $digest['details'][0]['by_category']);
+        $this->assertStringContainsString('Rincian Per Kategori', $digest['details'][0]['message_preview']);
     }
 }
