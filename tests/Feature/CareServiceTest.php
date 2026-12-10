@@ -359,9 +359,10 @@ class CareServiceTest extends TestCase
 
         $digest = app(\App\Services\CareService::class)->sendFiveHourWhatsAppDigest(true);
         $this->assertSame(1, $digest['sent']);
-        $this->assertSame(2, $digest['details'][0]['open_tickets']);
+        $this->assertSame(3, $digest['details'][0]['open_tickets']);
         $this->assertArrayHasKey('Aduan & Pengaduan', $digest['details'][0]['by_category']);
         $this->assertArrayHasKey('Permohonan & Perizinan', $digest['details'][0]['by_category']);
+        $this->assertArrayHasKey('Technical Support', $digest['details'][0]['by_category']);
         $this->assertStringContainsString('Rincian Per Kategori', $digest['details'][0]['message_preview']);
 
         // Super Admin dapat mengakses menu pengujian Email & WA; Admin Program ditolak (403)
