@@ -20,34 +20,34 @@
 <body class="bg-[#f8faf9] text-slate-900 antialiased min-h-screen flex flex-col">
     <!-- Top Navbar -->
     <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <a href="{{ route('care.public.index') }}" class="flex items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-9 w-auto object-contain">
-                    <span class="h-6 w-px bg-slate-200"></span>
-                    <img src="/logo-care.webp" alt="CARE Melayani" class="h-9 w-9 object-contain">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="{{ route('care.public.index') }}" class="flex items-center gap-2.5 min-w-0">
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-7 sm:h-9 w-auto object-contain shrink-0">
+                    <span class="h-5 sm:h-6 w-px bg-slate-200 shrink-0"></span>
+                    <img src="/logo-care.webp" alt="CARE Melayani" class="h-7 w-7 sm:h-9 sm:w-9 object-contain shrink-0">
                 </div>
-                <div>
-                    <div class="text-sm font-extrabold text-slate-900 leading-none tracking-tight">CARE <span class="text-emerald-700">Melayani</span></div>
-                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Institut Hijau Indonesia &bull; Pusat Layanan Terpadu</div>
+                <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-none tracking-tight whitespace-nowrap">CARE <span class="text-emerald-700">Melayani</span></div>
+                    <div class="hidden sm:block text-[11px] font-semibold text-slate-500 mt-0.5 truncate">Institut Hijau Indonesia &bull; Pusat Layanan Terpadu</div>
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <a href="{{ route('care.public.track') }}" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">Lacak Tiket</a>
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <a href="{{ route('care.public.track') }}" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap transition">Lacak Tiket</a>
                 @auth
-                    <a href="{{ route('care.public.my-tickets') }}" class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition">Tiket Saya</a>
+                    <a href="{{ route('care.public.my-tickets') }}" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] sm:text-xs font-bold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap transition">Tiket Saya</a>
                 @else
-                    <a href="{{ route('sso.login') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">Masuk SSO IHI</a>
+                    <a href="{{ route('sso.login') }}" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold shadow-xs whitespace-nowrap transition">Masuk SSO</a>
                 @endauth
-                <a href="{{ route('login') }}" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Portal Petugas</a>
+                <a href="{{ route('login') }}" class="hidden md:inline-flex px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold whitespace-nowrap transition">Portal Petugas</a>
             </div>
         </div>
     </header>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-10">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-6 sm:py-8 md:py-10 space-y-8 sm:space-y-10">
         <!-- Welcome Hero Banner -->
-        <section class="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-3xl p-7 md:p-11 shadow-xl">
+        <section class="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-3xl p-5 sm:p-7 md:p-11 shadow-xl">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
                 <div class="lg:col-span-7 space-y-4">
                     <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-100 text-[11px] font-bold uppercase tracking-wider">
@@ -77,8 +77,8 @@
                     <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Lacak Status Permintaan Anda</div>
                     <p class="text-xs text-emerald-100/80">Sudah memiliki nomor tiket? Masukkan nomor tiket Anda untuk memantau progres penanganan dan membalas petugas.</p>
                     <form action="{{ route('care.public.track') }}" method="GET" class="flex gap-2">
-                        <input type="text" name="ticket_number" placeholder="Contoh: CARE-2026-0001" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-bold placeholder:text-slate-400 focus:outline-none" required>
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-extrabold text-xs cursor-pointer transition">Cek Status</button>
+                        <input type="text" name="ticket_number" placeholder="Contoh: CARE-2026-0001" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-bold placeholder:text-slate-400 focus:outline-none" required>
+                        <button type="submit" class="shrink-0 px-3.5 sm:px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-extrabold text-xs cursor-pointer whitespace-nowrap transition">Cek</button>
                     </form>
                     <div class="text-[11px] text-emerald-200/90 pt-1">
                         Terhubung ke: <strong>Program</strong> &bull; <strong>E-Learning</strong> &bull; <strong>Green Forum</strong> &bull; <strong>Alumni</strong> &bull; <strong>Publik</strong>

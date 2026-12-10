@@ -20,29 +20,29 @@
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
     <!-- Top Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-8 w-auto object-contain">
-                    <span class="h-5 w-px bg-slate-200"></span>
-                    <img src="/logo-care.webp" alt="CARE Melayani" class="h-8 w-8 object-contain">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-7 sm:h-8 w-auto object-contain shrink-0">
+                    <span class="h-5 w-px bg-slate-200 shrink-0"></span>
+                    <img src="/logo-care.webp" alt="CARE Melayani" class="h-7 w-7 sm:h-8 sm:w-8 object-contain shrink-0">
                 </div>
-                <div>
-                    <div class="text-sm font-extrabold text-slate-900">CARE <span class="text-emerald-700">Melayani</span></div>
-                    <div class="text-[11px] font-semibold text-slate-500">Central Service Dashboard &bull; SLA Monitor</div>
+                <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 whitespace-nowrap">CARE <span class="text-emerald-700">Melayani</span></div>
+                    <div class="hidden sm:block text-[11px] font-semibold text-slate-500 truncate">Central Service Dashboard &bull; SLA Monitor</div>
                 </div>
             </div>
-            <div class="flex items-center gap-2.5">
-                <button type="button" onclick="enableCarePwaNotifications()" class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer hover:bg-emerald-100 transition">
-                    Notif PWA (<span id="care-unread-badge">{{ $unreadNotificationsCount ?? 0 }}</span>)
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <button type="button" onclick="enableCarePwaNotifications()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-bold cursor-pointer hover:bg-emerald-100 whitespace-nowrap transition">
+                    Notif (<span id="care-unread-badge">{{ $unreadNotificationsCount ?? 0 }}</span>)
                 </button>
-                <button type="button" onclick="document.getElementById('admin-contact-panel').classList.toggle('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">
-                    Kontak &amp; Bidang Saya
+                <button type="button" onclick="document.getElementById('admin-contact-panel').classList.toggle('hidden')" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap transition">
+                    Kontak
                 </button>
-                <a href="{{ route('care.public.index') }}" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Portal Publik</a>
+                <a href="{{ route('care.public.index') }}" class="hidden sm:inline-flex px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 whitespace-nowrap">Portal Publik</a>
                 <form action="{{ route('care.admin.logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">Keluar</button>
+                    <button type="submit" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap">Keluar</button>
                 </form>
             </div>
         </div>
