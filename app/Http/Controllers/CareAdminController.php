@@ -332,8 +332,8 @@ class CareAdminController extends Controller
             'message' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $subject = $validated['subject'] ?: '[UJI COBA] Koneksi Email CARE Melayani IHI';
-        $body = $validated['message'] ?: "Halo,\n\nIni adalah pesan uji coba pengiriman Email dari CARE Melayani Institut Hijau Indonesia.\nWaktu Server (WIB): " . now()->format('d M Y H:i:s') . ' WIB';
+        $subject = !empty($validated['subject']) ? $validated['subject'] : '[UJI COBA] Koneksi Email CARE Melayani IHI';
+        $body = !empty($validated['message']) ? $validated['message'] : "Halo,\n\nIni adalah pesan uji coba pengiriman Email dari CARE Melayani Institut Hijau Indonesia.\nWaktu Server (WIB): " . now()->format('d M Y H:i:s') . ' WIB';
 
         try {
             \Illuminate\Support\Facades\Mail::raw($body, function ($mail) use ($validated, $subject) {
@@ -368,7 +368,7 @@ class CareAdminController extends Controller
             'message' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $body = $validated['message'] ?: "*[UJI COBA CARE Melayani IHI]*\nKoneksi WhatsApp Gateway aktif.\nWaktu Server: " . now()->format('d M Y H:i:s') . ' WIB';
+        $body = !empty($validated['message']) ? $validated['message'] : "*[UJI COBA CARE Melayani IHI]*\nKoneksi WhatsApp Gateway aktif.\nWaktu Server: " . now()->format('d M Y H:i:s') . ' WIB';
 
         if (app()->runningUnitTests()) {
             return redirect()->route('care.admin.dashboard')
