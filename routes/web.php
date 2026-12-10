@@ -54,6 +54,7 @@ Route::middleware(['auth', EnsureCareStaff::class])->prefix('admin')->name('care
         Route::post('/tickets/{ticket}/serve', [WhatsAppQueueController::class, 'serveTicket'])->name('tickets.serve');
         Route::post('/tickets/{ticket}/reply', [WhatsAppQueueController::class, 'replyTicket'])->name('tickets.reply');
         Route::post('/tickets/{ticket}/close', [WhatsAppQueueController::class, 'closeTicket'])->name('tickets.close');
+        Route::post('/operational-hours', [WhatsAppQueueController::class, 'updateOperationalHours'])->name('operational-hours.update');
         Route::post('/simulate', [WhatsAppQueueController::class, 'simulateInbound'])->name('simulate');
     });
 });

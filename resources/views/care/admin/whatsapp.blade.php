@@ -374,6 +374,33 @@
                         <div>Balasan WA Terakhir: <strong>{{ $lastDispatch ? ($lastDispatch['ok'] ? 'TERKIRIM - ' : 'GAGAL - ') . $lastDispatch['detail'] : 'Belum ada pengiriman' }}</strong></div>
                     </div>
 
+                    <form action="{{ route('care.admin.whatsapp.operational-hours.update') }}" method="POST" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                        @csrf
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">Jam Operasional (WIB)</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $isWithinHours ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                                {{ $isWithinHours ? 'Sedang Buka' : 'Di Luar Jam Kerja' }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Jam Buka</label>
+                                <input type="time" name="start" value="{{ $operationalHours['start'] ?? '08:00' }}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">Jam Tutup</label>
+                                <input type="time" name="end" value="{{ $operationalHours['end'] ?? '16:00' }}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                            </div>
+                        </div>
+                        <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                            <input type="checkbox" name="enabled" value="1" @checked(!empty($operationalHours['enabled'])) class="rounded border-slate-300">
+                            <span>Aktifkan info di luar jam operasional</span>
+                        </label>
+                        <button type="submit" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer">
+                            Simpan Jam Operasional
+                        </button>
+                    </form>
+
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
                         <div class="font-bold text-slate-800">Perintah Operator via WhatsApp Pribadi:</div>
                         <div>&bull; <code class="font-mono font-bold">#NEXT</code> — Panggil antrian berikutnya</div>

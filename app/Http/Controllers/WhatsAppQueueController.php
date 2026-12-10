@@ -115,6 +115,8 @@ class WhatsAppQueueController extends Controller
         $fonnteConfigured = trim((string) config('services.fonnte.token', '')) !== '';
         $lastWebhook = \Illuminate\Support\Facades\Cache::get('wa_last_webhook');
         $lastDispatch = \Illuminate\Support\Facades\Cache::get('wa_last_dispatch');
+        $operationalHours = WhatsAppQueueService::getOperationalHours();
+        $isWithinHours = WhatsAppQueueService::isWithinOperationalHours();
 
         return view('care.admin.whatsapp', compact(
             'isSuper',
@@ -125,7 +127,9 @@ class WhatsAppQueueController extends Controller
             'portalPrograms',
             'fonnteConfigured',
             'lastWebhook',
-            'lastDispatch'
+            'lastDispatch',
+            'operationalHours',
+            'isWithinHours'
         ));
     }
 
@@ -276,6 +280,25 @@ class WhatsAppQueueController extends Controller
 
         return redirect()->route('care.admin.whatsapp.index', ['ticket' => $ticket->ticket_number])
             ->with('success', "Tiket {$ticket->ticket_number} selesai & komentar akhir terkirim ke pengguna.");
+    }
+
+    public function updateOperationalHours(Request $request)
+    {
+        abort_unless(auth()->user()->isSuperAdmin(), 403);
+
+        $data = $request->validate([
+            'start' => ['required', 'date_format:H:i'],
+            'end' => ['required', 'date_format:H:i'],
+            'enabled' => ['nullable', 'boolean'],
+        ]);
+
+        \Illuminate\Support\Facades\Cache::forever('wa_operational_hours', [
+            'enabled' => $request->boolean('enabled', false),
+            'start' => $data['start'],
+            'end' => $data['end'],
+        ]);
+
+        return back()->with('success', "Jam operasional WhatsApp diperbarui ({$data['start']} - {$data['end']} WIB).");
     }
 
     public function simulateInbound(Request $request)

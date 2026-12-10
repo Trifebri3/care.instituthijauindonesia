@@ -180,6 +180,29 @@ class WhatsAppQueueService
         ]);
     }
 
+    public static function getOperationalHours(): array
+    {
+        return \Illuminate\Support\Facades\Cache::get('wa_operational_hours', [
+            'enabled' => true,
+            'start' => '08:00',
+            'end' => '16:00',
+        ]);
+    }
+
+    public static function isWithinOperationalHours(?\Carbon\CarbonInterface $now = null): bool
+    {
+        $cfg = self::getOperationalHours();
+        if (empty($cfg['enabled'])) {
+            return true;
+        }
+        $nowWib = ($now ?? now())->timezone('Asia/Jakarta');
+        $current = $nowWib->format('H:i');
+        $start = $cfg['start'] ?? '08:00';
+        $end = $cfg['end'] ?? '16:00';
+
+        return $current >= $start && $current <= $end;
+    }
+
     private function buildDivisionMenuMessage(?string $senderName = null): string
     {
         $divisions = WaDivision::withCount(['operators' => fn ($q) => $q->where('is_active', true)])
@@ -189,14 +212,22 @@ class WhatsAppQueueService
             ->get();
 
         $sapaan = $senderName ? "Halo Kak *{$senderName}*!" : "Halo!";
+        $hours = self::getOperationalHours();
+        $isOpen = self::isWithinOperationalHours();
+
+        $hoursNotice = '';
+        if (! $isOpen) {
+            $hoursNotice = "\n_Catatan: Saat ini di luar jam operasional (*{$hours['start']} - {$hours['end']} WIB*). Anda tetap bisa mengambil antrian, namun respons operator bergantung pada ketersediaan operator di luar jam kerja._\n";
+        }
 
         if ($divisions->isEmpty()) {
-            return "{$sapaan} Selamat datang di layanan resmi *CARE Institut Hijau Indonesia*.\nSaat ini belum ada divisi layanan WhatsApp yang aktif. Silakan hubungi kami kembali nanti.";
+            return "{$sapaan} Selamat datang di layanan resmi *CARE Institut Hijau Indonesia*.{$hoursNotice}\nSaat ini belum ada divisi layanan WhatsApp yang aktif. Silakan hubungi kami kembali nanti.";
         }
 
         $lines = [
             "{$sapaan} Selamat datang di layanan resmi *CARE Institut Hijau Indonesia*.",
-            "Kami siap membantu Anda. Silakan pilih layanan dengan membalas *ANGKA* berikut:",
+            trim($hoursNotice) !== '' ? trim($hoursNotice) : "Jam Operasional: *{$hours['start']} - {$hours['end']} WIB*.",
+            "Silakan pilih layanan dengan membalas *ANGKA* berikut:",
             "",
         ];
         foreach ($divisions as $idx => $div) {
@@ -338,13 +369,17 @@ class WhatsAppQueueService
 
         $divName = $ticket->division?->name ?? 'Layanan CARE';
         $subName = $ticket->subdivision ? " ({$ticket->subdivision->name})" : '';
+        $hours = self::getOperationalHours();
+        $outOfHoursNote = self::isWithinOperationalHours()
+            ? "Mohon tunggu sebentar. Operator kami akan segera memanggil antrian Anda melalui WhatsApp ini."
+            : "Saat ini di luar jam operasional (*{$hours['start']} - {$hours['end']} WIB*). Antrian Anda tetap tercatat — balasan di luar jam kerja tergantung ketersediaan operator, atau akan diproses pada jam operasional berikutnya.";
 
         $reply = "Tiket antrian Anda berhasil dibuat!\n\n"
             . "No. Tiket: *{$ticket->ticket_number}*\n"
             . "Nomor Antrian: *#{$nextQueue}*\n"
             . "Divisi: *{$divName}{$subName}*\n"
             . "Posisi Menunggu: " . ($waitingAhead + 1) . "\n\n"
-            . "Mohon tunggu sebentar. Operator kami akan segera memanggil antrian Anda melalui WhatsApp ini.";
+            . $outOfHoursNote;
         $this->logAndSendBot($ticket, $reply);
 
         // Beri tahu seluruh operator divisi terkait
