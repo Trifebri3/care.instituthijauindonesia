@@ -93,9 +93,37 @@
                     <div><span class="text-slate-400">Email:</span> {{ $ticket->requester_email ?? '-' }}</div>
                     <div><span class="text-slate-400">WhatsApp:</span> {{ $ticket->requester_phone ?? '-' }}</div>
                     <div><span class="text-slate-400">Target SLA:</span> <strong class="{{ $ticket->isSlaBreached() ? 'text-rose-600' : '' }}">{{ optional($ticket->sla_due_at)->format('d M Y H:i') }}</strong></div>
-                    @if(!empty($ticket->context_json))
-                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[10px] overflow-x-auto">
-                            {{ json_encode($ticket->context_json, JSON_PRETTY_PRINT) }}
+                    @php
+                        $ctx = collect($ticket->context_json ?? [])->reject(function ($val, $key) {
+                            return is_null($val) || $val === '' || in_array($key, ['legacy_ref', 'submitted_via'], true);
+                        });
+                        $ctxLabels = [
+                            'platform' => 'Platform Asal',
+                            'type' => 'Tipe Laporan',
+                            'program_name' => 'Program Terkait',
+                            'program_id' => 'ID Program',
+                            'sub_topic' => 'Sub-Topik',
+                            'module' => 'Modul',
+                            'evidence_link' => 'Tautan Bukti',
+                            'legacy_complaint_id' => 'ID Referensi Asal',
+                        ];
+                    @endphp
+                    @if($ctx->isNotEmpty())
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-[11px]">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Detail Konteks</div>
+                            @foreach($ctx as $k => $v)
+                                @if($k === 'program_id' && $ctx->has('program_name'))
+                                    @continue
+                                @endif
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="text-slate-500 shrink-0">{{ $ctxLabels[$k] ?? ucwords(str_replace('_', ' ', $k)) }}:</span>
+                                    @if($k === 'evidence_link' && is_string($v))
+                                        <a href="{{ $v }}" target="_blank" class="font-bold text-emerald-700 hover:underline truncate max-w-[170px]">Buka Tautan</a>
+                                    @else
+                                        <span class="font-bold text-slate-800 text-right break-words">{{ is_array($v) ? implode(', ', $v) : $v }}</span>
+                                    @endif
+                                </div>
+                            @endforeach
                         </div>
                     @endif
                 </div>
