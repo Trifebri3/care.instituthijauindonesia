@@ -475,7 +475,33 @@ class WhatsAppQueueService
             return null;
         }
 
-        // 1. Cek di koneksi portal_mysql jika tersedia
+        // 1. Cek via HTTP API Portal Program (utama, tidak bergantung akses DB lintas server)
+        if (! app()->runningUnitTests()) {
+            try {
+                $portalUrl = rtrim((string) config('services.portal.url', 'https://program.instituthijauindonesia.or.id'), '/');
+                $headers = array_filter([
+                    'X-CARE-CLIENT-KEY' => config('services.elearning.client_key'),
+                    'X-LMS-API-KEY' => config('services.portal.api_key'),
+                    'Accept' => 'application/json',
+                ]);
+                $resp = Http::timeout(5)->withHeaders($headers)->get($portalUrl . '/api/care/lookup-user', [
+                    'q' => $clean,
+                ]);
+                if ($resp->successful() && $resp->json('success') && is_array($resp->json('data'))) {
+                    $d = $resp->json('data');
+                    return [
+                        'user_id' => $d['user_id'] ?? null,
+                        'name' => $d['name'] ?? $clean,
+                        'email' => $d['email'] ?? null,
+                        'nip' => $d['nip'] ?? null,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('CARE Portal lookup-user API error: ' . $e->getMessage());
+            }
+        }
+
+        // 2. Fallback: koneksi portal_mysql jika tersedia
         try {
             $portalDb = DB::connection('portal_mysql');
             $user = $portalDb->table('users')
