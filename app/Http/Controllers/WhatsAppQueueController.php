@@ -9,6 +9,7 @@ use App\Models\WaSubdivision;
 use App\Services\WhatsAppQueueService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class WhatsAppQueueController extends Controller
@@ -97,11 +98,7 @@ class WhatsAppQueueController extends Controller
 
         $portalPrograms = collect();
         if ($isSuper) {
-            try {
-                $portalPrograms = DB::connection('portal_mysql')->table('programs')->select('id', 'name')->orderBy('name')->get();
-            } catch (\Throwable $e) {
-                $portalPrograms = collect();
-            }
+            $portalPrograms = $this->fetchPortalPrograms();
         }
 
         return view('care.admin.whatsapp', compact(
@@ -282,5 +279,36 @@ class WhatsAppQueueController extends Controller
         $managed = collect($user->managed_program_ids ?? [])->map(fn ($id) => (int) $id)->all();
         $divProgramId = (int) ($ticket->division?->program_id ?? 0);
         abort_unless($divProgramId > 0 && in_array($divProgramId, $managed, true), 403);
+    }
+
+    private function fetchPortalPrograms()
+    {
+        try {
+            $portalUrl = rtrim((string) config('services.portal.url', 'https://program.instituthijauindonesia.or.id'), '/');
+            $res = Http::timeout(4)->acceptJson()->get($portalUrl . '/api/programs');
+            if ($res->successful()) {
+                $rows = $res->json('data') ?? $res->json() ?? [];
+                if (is_array($rows) && ! empty($rows)) {
+                    return collect($rows)
+                        ->filter(fn ($p) => ! empty($p['id']) && ! empty($p['name']))
+                        ->map(fn ($p) => (object) ['id' => (int) $p['id'], 'name' => (string) $p['name']])
+                        ->sortBy('name')
+                        ->values();
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback ke DB jika tersedia
+        }
+
+        try {
+            return DB::connection('portal_mysql')->table('programs')->select('id', 'name')->orderBy('name')->get();
+        } catch (\Throwable $e) {
+            return \App\Models\CareTicket::whereNotNull('program_id')
+                ->whereNotNull('program_name')
+                ->select('program_id as id', 'program_name as name')
+                ->distinct()
+                ->orderBy('program_name')
+                ->get();
+        }
     }
 }
