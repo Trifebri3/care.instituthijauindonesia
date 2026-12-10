@@ -37,6 +37,13 @@ class WhatsAppQueueController extends Controller
 
         $result = $this->service->handleInbound($sender, $message, $name ? (string) $name : null);
 
+        \Illuminate\Support\Facades\Cache::put('wa_last_webhook', [
+            'at' => now()->format('d M Y H:i:s'),
+            'sender' => $sender,
+            'message' => Str::limit($message, 80),
+            'status' => $result['status'],
+        ], now()->addDays(7));
+
         return response()->json([
             'status' => $result['status'],
             'ticket_number' => $result['ticket']?->ticket_number ?? null,
@@ -105,13 +112,20 @@ class WhatsAppQueueController extends Controller
             $portalPrograms = $this->fetchPortalPrograms();
         }
 
+        $fonnteConfigured = trim((string) config('services.fonnte.token', '')) !== '';
+        $lastWebhook = \Illuminate\Support\Facades\Cache::get('wa_last_webhook');
+        $lastDispatch = \Illuminate\Support\Facades\Cache::get('wa_last_dispatch');
+
         return view('care.admin.whatsapp', compact(
             'isSuper',
             'divisions',
             'tickets',
             'activeTicket',
             'stats',
-            'portalPrograms'
+            'portalPrograms',
+            'fonnteConfigured',
+            'lastWebhook',
+            'lastDispatch'
         ));
     }
 

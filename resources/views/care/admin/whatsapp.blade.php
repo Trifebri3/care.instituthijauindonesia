@@ -368,6 +368,12 @@
                         {{ url('/api/whatsapp/webhook') }}
                     </div>
 
+                    <div class="p-3 rounded-xl border text-[11px] space-y-1 {{ $fonnteConfigured ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-800' }}">
+                        <div class="font-extrabold">Status Koneksi Fonnte: {{ $fonnteConfigured ? 'FONNTE_TOKEN Terisi' : 'FONNTE_TOKEN KOSONG di .env!' }}</div>
+                        <div>Webhook Masuk Terakhir: <strong>{{ $lastWebhook ? $lastWebhook['at'] . ' (' . $lastWebhook['sender'] . ': ' . $lastWebhook['message'] . ')' : 'Belum ada webhook masuk dari Fonnte' }}</strong></div>
+                        <div>Balasan WA Terakhir: <strong>{{ $lastDispatch ? ($lastDispatch['ok'] ? 'TERKIRIM - ' : 'GAGAL - ') . $lastDispatch['detail'] : 'Belum ada pengiriman' }}</strong></div>
+                    </div>
+
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
                         <div class="font-bold text-slate-800">Perintah Operator via WhatsApp Pribadi:</div>
                         <div>&bull; <code class="font-mono font-bold">#NEXT</code> — Panggil antrian berikutnya</div>

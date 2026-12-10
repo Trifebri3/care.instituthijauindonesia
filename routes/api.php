@@ -6,7 +6,7 @@ use App\Http\Middleware\EnsureCareApiClient;
 use Illuminate\Support\Facades\Route;
 
 // Isolated WhatsApp Queue & Operator Webhook (Fonnte)
-Route::post('/whatsapp/webhook', [WhatsAppQueueController::class, 'webhook']);
+Route::match(['get', 'post'], '/whatsapp/webhook', [WhatsAppQueueController::class, 'webhook']);
 
 Route::prefix('v1')->group(function () {
     Route::get('/health', fn () => response()->json(['status' => 'ok', 'service' => 'CARE Gateway']));

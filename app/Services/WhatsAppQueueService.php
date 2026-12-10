@@ -512,19 +512,39 @@ class WhatsAppQueueService
         if (app()->runningUnitTests()) {
             return;
         }
-        $token = (string) config('services.fonnte.token', '');
+        $token = trim((string) config('services.fonnte.token', ''));
         if ($token === '' || $phone === '') {
+            \Illuminate\Support\Facades\Cache::put('wa_last_dispatch', [
+                'at' => now()->format('d M Y H:i:s'),
+                'phone' => $phone,
+                'ok' => false,
+                'detail' => $token === '' ? 'FONNTE_TOKEN kosong di .env server!' : 'Nomor tujuan kosong.',
+            ], now()->addDays(7));
+            Log::warning('CARE WhatsApp Queue dispatch skipped: FONNTE_TOKEN empty or target empty.');
             return;
         }
         try {
-            Http::timeout(4)
+            $resp = Http::timeout(6)
                 ->withHeaders(['Authorization' => $token])
                 ->post((string) config('services.fonnte.endpoint', 'https://api.fonnte.com/send'), [
                     'target' => $phone,
                     'message' => $message,
                 ]);
+
+            \Illuminate\Support\Facades\Cache::put('wa_last_dispatch', [
+                'at' => now()->format('d M Y H:i:s'),
+                'phone' => $phone,
+                'ok' => $resp->successful() && ($resp->json('status') !== false),
+                'detail' => 'HTTP ' . $resp->status() . ': ' . Str::limit($resp->body(), 180),
+            ], now()->addDays(7));
         } catch (\Throwable $e) {
-            Log::warning('CARE WhatsApp Queue dispatch skipped: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Cache::put('wa_last_dispatch', [
+                'at' => now()->format('d M Y H:i:s'),
+                'phone' => $phone,
+                'ok' => false,
+                'detail' => $e->getMessage(),
+            ], now()->addDays(7));
+            Log::warning('CARE WhatsApp Queue dispatch error: ' . $e->getMessage());
         }
     }
 }
