@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login Petugas - CARE Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl space-y-5">
+        <div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase">CARE Central Admin</span>
+            <h1 class="text-xl font-black text-slate-900 mt-2">Masuk ke Meja Layanan</h1>
+            <p class="text-xs text-slate-500">Satu dashboard terpusat untuk mengelola tiket E-Learning, Program, Forum, dan Publik.</p>
+        </div>
+
+        @if($errors->any())
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">{{ $errors->first() }}</div>
+        @endif
+
+        <form action="{{ route('care.admin.login.submit') }}" method="POST" class="space-y-4">
+            @csrf
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Email Petugas</label>
+                <input type="email" name="email" value="{{ old('email') }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                <input type="password" name="password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Masuk Dashboard CARE</button>
+        </form>
+        <div class="text-center">
+            <a href="{{ route('care.public.index') }}" class="text-xs font-bold text-slate-400 hover:text-slate-700">&larr; Kembali ke Portal Publik</a>
+        </div>
+    </div>
+</body>
+</html>

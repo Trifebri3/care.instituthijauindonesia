@@ -1,0 +1,15 @@
+{
+  "name": "CARE Institut Hijau Indonesia",
+  "short_name": "CARE IHI",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#064e3b",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

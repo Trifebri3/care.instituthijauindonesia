@@ -1,0 +1,227 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ApiClient;
+use App\Models\CareNotification;
+use App\Models\Department;
+use App\Models\ServiceCategory;
+use App\Models\Ticket;
+use App\Models\TicketInternalNote;
+use App\Models\User;
+use App\Services\CareService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class CareAdminController extends Controller
+{
+    public function __construct(private CareService $careService)
+    {
+    }
+
+    public function loginForm()
+    {
+        if (Auth::check()) {
+            return redirect()->route('care.admin.dashboard');
+        }
+        return view('care.admin.login');
+    }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $request->session()->regenerate();
+            return redirect()->intended(route('care.admin.dashboard'));
+        }
+
+        return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect()->route('login');
+    }
+
+    public function dashboard(Request $request)
+    {
+        $this->careService->ensureDefaults();
+        $stats = $this->careService->getOverviewStats();
+
+        $query = Ticket::query()
+            ->with(['category:id,name,slug', 'department:id,name,code', 'assignedAgent:id,name'])
+            ->latest('id');
+
+        if ($source = $request->string('source')->trim()->value()) {
+            $query->where('source_platform', $source);
+        }
+        if ($status = $request->string('status')->trim()->value()) {
+            $query->where('status', $status);
+        }
+        if ($priority = $request->string('priority')->trim()->value()) {
+            $query->where('priority', $priority);
+        }
+        if ($deptId = $request->integer('department_id')) {
+            $query->where('department_id', $deptId);
+        }
+        if ($q = $request->string('q')->trim()->value()) {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('ticket_number', 'like', "%{$q}%")
+                    ->orWhere('subject', 'like', "%{$q}%")
+                    ->orWhere('requester_name', 'like', "%{$q}%")
+                    ->orWhere('requester_email', 'like', "%{$q}%");
+            });
+        }
+
+        $tickets = $query->paginate(15)->withQueryString();
+        $departments = Department::orderBy('name')->get();
+        $categories = ServiceCategory::orderBy('name')->get();
+        $apiClients = ApiClient::orderBy('name')->get();
+        $unreadNotificationsCount = CareNotification::where('user_id', Auth::id())->where('is_read', false)->count();
+
+        return view('care.admin.dashboard', compact('stats', 'tickets', 'departments', 'categories', 'apiClients', 'unreadNotificationsCount'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+            'whatsapp_number' => ['nullable', 'string', 'max:30'],
+            'department_id' => ['nullable', 'integer'],
+            'specialty_label' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        /** @var User $user */
+        $user = Auth::user();
+        $user->update([
+            'email' => $validated['email'],
+            'whatsapp_number' => $validated['whatsapp_number'] ?? null,
+            'department_id' => $validated['department_id'] ?: null,
+            'specialty_label' => $validated['specialty_label'] ?? null,
+            'notify_email' => $request->boolean('notify_email'),
+            'notify_pwa' => $request->boolean('notify_pwa'),
+            'notify_whatsapp' => $request->boolean('notify_whatsapp'),
+        ]);
+
+        return redirect()->route('care.admin.dashboard')
+            ->with('success', 'Profil kontak WA, Email, dan Bidang Anda berhasil disimpan.');
+    }
+
+    public function unreadNotifications()
+    {
+        $items = CareNotification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->latest('id')
+            ->limit(15)
+            ->get();
+
+        return response()->json([
+            'unread_count' => $items->count(),
+            'notifications' => $items,
+        ]);
+    }
+
+    public function markNotificationsRead()
+    {
+        CareNotification::where('user_id', Auth::id())
+            ->where('is_read', false)
+            ->update(['is_read' => true, 'read_at' => now()]);
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    public function triggerWaDigest()
+    {
+        $res = $this->careService->sendFiveHourWhatsAppDigest(false);
+
+        return redirect()->route('care.admin.dashboard')
+            ->with('success', "Ringkasan WA 5 jam diproses: {$res['sent']} terkirim, {$res['skipped_cooldown']} masih dalam jeda 5 jam.");
+    }
+
+    public function showTicket(string $ticketNumber)
+    {
+        $this->careService->ensureDefaults();
+        $ticket = Ticket::with([
+            'category',
+            'department',
+            'assignedAgent:id,name,email',
+            'messages',
+            'internalNotes.author:id,name',
+            'statusHistories',
+            'attachments',
+            'feedback',
+        ])->where('ticket_number', $ticketNumber)->firstOrFail();
+
+        $departments = Department::orderBy('name')->get();
+        $agents = User::orderBy('name')->get(['id', 'name', 'role']);
+
+        return view('care.admin.ticket', compact('ticket', 'departments', 'agents'));
+    }
+
+    public function updateTicket(Request $request, string $ticketNumber)
+    {
+        $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $validated = $request->validate([
+            'status' => ['required', 'in:' . implode(',', Ticket::STATUSES)],
+            'priority' => ['required', 'in:' . implode(',', Ticket::PRIORITIES)],
+            'department_id' => ['nullable', 'integer'],
+            'assigned_to_user_id' => ['nullable', 'integer'],
+            'status_note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $ticket->update([
+            'priority' => $validated['priority'],
+            'department_id' => $validated['department_id'] ?? $ticket->department_id,
+            'assigned_to_user_id' => $validated['assigned_to_user_id'] ?? $ticket->assigned_to_user_id,
+        ]);
+
+        if ($ticket->status !== $validated['status']) {
+            $this->careService->transitionStatus($ticket, $validated['status'], Auth::id(), $validated['status_note'] ?? 'Diperbarui oleh admin');
+        }
+
+        return redirect()->route('care.admin.ticket', $ticket->ticket_number)
+            ->with('success', 'Tiket berhasil diperbarui.');
+    }
+
+    public function replyTicket(Request $request, string $ticketNumber)
+    {
+        $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:5000'],
+            'channel' => ['required', 'in:web,email,whatsapp'],
+        ]);
+
+        $this->careService->sendReply(
+            $ticket,
+            $validated['body'],
+            $validated['channel'],
+            Auth::id(),
+            Auth::user()?->name
+        );
+
+        return redirect()->route('care.admin.ticket', $ticket->ticket_number)
+            ->with('success', 'Balasan terkirim melalui kanal ' . strtoupper($validated['channel']) . '.');
+    }
+
+    public function addInternalNote(Request $request, string $ticketNumber)
+    {
+        $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $validated = $request->validate(['note' => ['required', 'string', 'max:2000']]);
+
+        TicketInternalNote::create([
+            'ticket_id' => $ticket->id,
+            'author_user_id' => Auth::id(),
+            'note' => $validated['note'],
+        ]);
+
+        return redirect()->route('care.admin.ticket', $ticket->ticket_number)
+            ->with('success', 'Catatan internal berhasil disimpan.');
+    }
+}
