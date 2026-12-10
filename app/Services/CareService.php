@@ -81,6 +81,10 @@ class CareService
         $reqName = $data['user']['name'] ?? $data['requester_name'] ?? 'Pengguna';
         $reqEmail = $data['user']['email'] ?? $data['requester_email'] ?? null;
         $reqPhone = $data['user']['phone'] ?? $data['requester_phone'] ?? null;
+        if (empty($reqPhone) && !empty($reqEmail) && !app()->runningUnitTests()) {
+            $waMap = self::lookupProgramWhatsappMap([$reqEmail]);
+            $reqPhone = $waMap[Str::lower(trim((string) $reqEmail))] ?? null;
+        }
         $subject = trim((string) ($data['subject'] ?? 'Permintaan Layanan CARE'));
         $description = trim((string) ($data['description'] ?? ''));
 
@@ -491,5 +495,53 @@ class CareService
         } catch (\Throwable $e) {
             Log::warning('CARE WhatsApp dispatch skipped: ' . $e->getMessage());
         }
+    }
+
+    public static function lookupProgramWhatsappMap(array $emails): array
+    {
+        $cleanEmails = collect($emails)
+            ->map(fn ($e) => Str::lower(trim((string) $e)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($cleanEmails)) {
+            return [];
+        }
+
+        $map = [];
+        try {
+            $rows = DB::connection('program_mysql')
+                ->table('users')
+                ->join('user_biodata_values', 'users.id', '=', 'user_biodata_values.user_id')
+                ->leftJoin('biodata_fields', 'user_biodata_values.biodata_field_id', '=', 'biodata_fields.id')
+                ->whereIn(DB::raw('LOWER(users.email)'), $cleanEmails)
+                ->where(function ($q) {
+                    $q->where('user_biodata_values.biodata_field_id', 3)
+                        ->orWhereRaw("LOWER(COALESCE(biodata_fields.name, '')) LIKE '%whatsapp%'")
+                        ->orWhereRaw("LOWER(COALESCE(biodata_fields.name, '')) LIKE '%telepon%'")
+                        ->orWhereRaw("LOWER(COALESCE(biodata_fields.name, '')) LIKE '%hp%'");
+                })
+                ->whereNotNull('user_biodata_values.value')
+                ->where('user_biodata_values.value', '!=', '')
+                ->select('users.email', 'user_biodata_values.value', 'user_biodata_values.biodata_field_id')
+                ->get();
+
+            foreach ($rows as $r) {
+                $emailKey = Str::lower(trim((string) $r->email));
+                $val = trim((string) $r->value);
+                if ($val === '' || $val === '-') {
+                    continue;
+                }
+                if (!isset($map[$emailKey]) || (int) $r->biodata_field_id === 3) {
+                    $map[$emailKey] = $val;
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Lookup WA Portal Program dilewati: ' . $e->getMessage());
+        }
+
+        return $map;
     }
 }

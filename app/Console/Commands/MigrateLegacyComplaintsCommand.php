@@ -69,6 +69,7 @@ class MigrateLegacyComplaintsCommand extends Command
         }
 
         $elFound = $elRows->count();
+        $waMap = CareService::lookupProgramWhatsappMap($elRows->pluck('user_email')->filter()->all());
         foreach ($elRows as $row) {
             $legacyRef = 'elearning:complaint:' . $row->id;
             $dedup = hash('sha256', $legacyRef);
@@ -92,12 +93,16 @@ class MigrateLegacyComplaintsCommand extends Command
                 ? 'resolved'
                 : (Str::lower((string) ($row->status ?? '')) === 'processed' ? 'in_progress' : 'new');
 
+            $reqEmail = $row->user_email ?? null;
+            $reqPhone = $reqEmail ? ($waMap[Str::lower(trim((string) $reqEmail))] ?? null) : null;
+
             $nextSeq = (Ticket::max('id') ?? 0) + 1;
             $ticket = Ticket::create([
                 'ticket_number' => sprintf('CARE-%s-%04d', now()->format('Y'), $nextSeq),
                 'source_platform' => 'elearning',
                 'requester_name' => $row->user_name ?? 'Peserta E-Learning',
-                'requester_email' => $row->user_email ?? null,
+                'requester_email' => $reqEmail,
+                'requester_phone' => $reqPhone,
                 'service_category_id' => $cat?->id,
                 'department_id' => $cat?->default_department_id,
                 'subject' => Str::limit((string) ($row->subject ?? 'Pengaduan E-Learning'), 210),
@@ -234,6 +239,28 @@ class MigrateLegacyComplaintsCommand extends Command
             $this->warn('Koneksi program_mysql dilewati: ' . $e->getMessage());
         }
         $summary[] = ['Portal Program (gtu_consultations)', $prFound, $prCopied, $prSkipped];
+
+        // 3. Backfill requester_phone on existing CARE tickets from Portal Program biodata
+        $missingPhoneTickets = Ticket::whereNotNull('requester_email')
+            ->where(function ($q) {
+                $q->whereNull('requester_phone')->orWhere('requester_phone', '');
+            })
+            ->get(['id', 'requester_email']);
+
+        $waUpdated = 0;
+        if ($missingPhoneTickets->isNotEmpty()) {
+            $backfillMap = CareService::lookupProgramWhatsappMap($missingPhoneTickets->pluck('requester_email')->all());
+            foreach ($missingPhoneTickets as $mt) {
+                $phone = $backfillMap[Str::lower(trim((string) $mt->requester_email))] ?? null;
+                if ($phone) {
+                    if (!$dryRun) {
+                        Ticket::where('id', $mt->id)->update(['requester_phone' => $phone]);
+                    }
+                    $waUpdated++;
+                }
+            }
+        }
+        $summary[] = ['Backfill WhatsApp (Portal Program)', $missingPhoneTickets->count(), $waUpdated, $missingPhoneTickets->count() - $waUpdated];
 
         $this->info($dryRun ? 'Mode DRY-RUN (tidak ada perubahan ditulis):' : 'Migrasi data layanan lama ke CARE selesai:');
         $this->table($summary[0], array_slice($summary, 1));
