@@ -162,10 +162,12 @@ class MigrateLegacyComplaintsCommand extends Command
             if (Schema::connection('program_mysql')->hasTable('gtu_consultations')) {
                 $rows = $prConn->table('gtu_consultations')
                     ->leftJoin('users', 'gtu_consultations.user_id', '=', 'users.id')
-                    ->select('gtu_consultations.*', 'users.name as user_name', 'users.email as user_email')
+                    ->leftJoin('programs', 'gtu_consultations.program_id', '=', 'programs.id')
+                    ->select('gtu_consultations.*', 'users.name as user_name', 'users.email as user_email', 'programs.name as program_name')
                     ->orderBy('gtu_consultations.id')
                     ->get();
                 $prFound = $rows->count();
+                $prWaMap = CareService::lookupProgramWhatsappMap($rows->pluck('user_email')->filter()->all());
 
                 foreach ($rows as $row) {
                     $legacyRef = 'program:gtu:' . $row->id;
@@ -184,12 +186,16 @@ class MigrateLegacyComplaintsCommand extends Command
                     $isAnswered = !empty($row->reply) || in_array(Str::lower((string) ($row->status ?? '')), ['answered', 'resolved', 'closed', 'selesai'], true);
                     $status = $isAnswered ? 'resolved' : 'new';
 
+                    $reqEmail = $row->user_email ?? null;
+                    $reqPhone = $reqEmail ? ($prWaMap[Str::lower(trim((string) $reqEmail))] ?? null) : null;
+
                     $nextSeq = (Ticket::max('id') ?? 0) + 1;
                     $ticket = Ticket::create([
                         'ticket_number' => sprintf('CARE-%s-%04d', now()->format('Y'), $nextSeq),
                         'source_platform' => 'program',
                         'requester_name' => $row->user_name ?? 'Peserta Program',
-                        'requester_email' => $row->user_email ?? null,
+                        'requester_email' => $reqEmail,
+                        'requester_phone' => $reqPhone,
                         'service_category_id' => $cat?->id,
                         'department_id' => $cat?->default_department_id,
                         'subject' => Str::limit((string) ($row->subject ?? 'Konsultasi GTU Program'), 210),
@@ -197,6 +203,7 @@ class MigrateLegacyComplaintsCommand extends Command
                         'context_json' => [
                             'legacy_ref' => $legacyRef,
                             'program_id' => $row->program_id ?? null,
+                            'program_name' => $row->program_name ?? null,
                         ],
                         'priority' => $cat?->default_priority ?? 'normal',
                         'status' => $status,

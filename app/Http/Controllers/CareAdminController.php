@@ -162,7 +162,20 @@ class CareAdminController extends Controller
         $departments = Department::orderBy('name')->get();
         $agents = User::orderBy('name')->get(['id', 'name', 'role']);
 
-        return view('care.admin.ticket', compact('ticket', 'departments', 'agents'));
+        $resolvedProgramName = $ticket->context_json['program_name'] ?? null;
+        $programId = $ticket->context_json['program_id'] ?? null;
+        if (empty($resolvedProgramName) && !empty($programId) && !app()->runningUnitTests()) {
+            try {
+                $resolvedProgramName = \Illuminate\Support\Facades\DB::connection('program_mysql')
+                    ->table('programs')
+                    ->where('id', (int) $programId)
+                    ->value('name');
+            } catch (\Throwable $e) {
+                $resolvedProgramName = null;
+            }
+        }
+
+        return view('care.admin.ticket', compact('ticket', 'departments', 'agents', 'resolvedProgramName'));
     }
 
     public function updateTicket(Request $request, string $ticketNumber)
