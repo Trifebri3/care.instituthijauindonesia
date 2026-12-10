@@ -241,7 +241,11 @@ class CareServiceTest extends TestCase
             ], 200),
         ]);
 
-        // Public submission with attachment + sub_topic + priority
+        // SSO login routes regular user to /my-tickets & blocks /admin
+        $this->get('/sso/callback?token=valid-sso-token')
+            ->assertRedirect(route('care.public.my-tickets'));
+
+        // Authenticated SSO submission with attachment + sub_topic + priority
         $file = \Illuminate\Http\UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
         $this->post('/submit', [
             'requester_name' => 'Peserta SSO',
@@ -256,10 +260,6 @@ class CareServiceTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseHas('ticket_attachments', ['original_name' => 'bukti.pdf']);
-
-        // SSO login routes regular user to /my-tickets & blocks /admin
-        $this->get('/sso/callback?token=valid-sso-token')
-            ->assertRedirect(route('care.public.my-tickets'));
 
         $this->get(route('care.public.my-tickets'))
             ->assertStatus(200)
