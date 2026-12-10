@@ -263,13 +263,18 @@
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200">
                         <input type="text" name="description" placeholder="Deskripsi singkat layanan"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200">
-                        <select name="program_id" onchange="this.form.program_name.value = this.options[this.selectedIndex].dataset.name || ''"
+                        <select name="program_id" onchange="const wrap = document.getElementById('custom-program-wrap'); if(this.value === 'custom'){ wrap.classList.remove('hidden'); this.form.program_name.value = ''; } else { wrap.classList.add('hidden'); this.form.program_name.value = this.options[this.selectedIndex].dataset.name || ''; }"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white">
                             <option value="">-- Umum / Non-Program (Semua Admin Program tidak akses) --</option>
                             @foreach($portalPrograms as $prog)
                                 <option value="{{ $prog->id }}" data-name="{{ $prog->name }}">Program: {{ $prog->name }}</option>
                             @endforeach
+                            <option value="custom">+ Buat Program Tambahan (Di luar Web Program)</option>
                         </select>
+                        <div id="custom-program-wrap" class="hidden">
+                            <input type="text" name="custom_program_name" placeholder="Nama Program Tambahan (cth: Program Magang / Daring Khusus)"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 focus:outline-none focus:border-emerald-600">
+                        </div>
                         <input type="hidden" name="program_name" value="">
                         <label class="flex items-center gap-2 text-slate-700 font-semibold">
                             <input type="checkbox" name="requires_identity_verification" value="1" checked class="rounded border-slate-300">

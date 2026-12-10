@@ -118,10 +118,16 @@ class WhatsAppQueueController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:300'],
-            'program_id' => ['nullable', 'integer'],
+            'program_id' => ['nullable'],
             'program_name' => ['nullable', 'string', 'max:150'],
+            'custom_program_name' => ['nullable', 'string', 'max:150'],
             'requires_identity_verification' => ['nullable', 'boolean'],
         ]);
+
+        $programId = is_numeric($data['program_id'] ?? null) ? (int) $data['program_id'] : null;
+        $programName = $programId
+            ? ($data['program_name'] ?? null)
+            : (trim((string) ($data['custom_program_name'] ?? '')) ?: null);
 
         $slug = Str::slug($data['name']) ?: 'divisi';
         $base = $slug;
@@ -134,8 +140,8 @@ class WhatsAppQueueController extends Controller
             'name' => $data['name'],
             'slug' => $slug,
             'description' => $data['description'] ?? null,
-            'program_id' => $data['program_id'] ?? null,
-            'program_name' => $data['program_name'] ?? null,
+            'program_id' => $programId,
+            'program_name' => $programName,
             'requires_identity_verification' => $request->boolean('requires_identity_verification', true),
             'sort_order' => (WaDivision::max('sort_order') ?? 0) + 1,
             'is_active' => true,
