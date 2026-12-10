@@ -30,6 +30,7 @@ class CarePublicController extends Controller
             'requester_email' => ['required', 'email', 'max:150'],
             'requester_phone' => ['nullable', 'string', 'max:40'],
             'source' => ['nullable', 'in:public,program,elearning,forum,alumni'],
+            'program_id' => ['nullable', 'integer'],
             'service_type' => ['required', 'string', 'max:60'],
             'sub_topic' => ['nullable', 'string', 'max:120'],
             'priority' => ['nullable', 'in:low,normal,high,urgent'],
@@ -38,11 +39,26 @@ class CarePublicController extends Controller
             'attachment' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf,doc,docx'],
         ]);
 
+        $programId = !empty($validated['program_id']) ? (int) $validated['program_id'] : null;
+        $programName = null;
+        if ($programId && !app()->runningUnitTests()) {
+            try {
+                $programName = \Illuminate\Support\Facades\DB::connection('program_mysql')
+                    ->table('programs')
+                    ->where('id', $programId)
+                    ->value('name');
+            } catch (\Throwable $e) {
+                $programName = null;
+            }
+        }
+
         $res = $this->careService->createTicket(array_merge($validated, [
-            'source' => $validated['source'] ?? 'public',
+            'source' => $validated['source'] ?? ($programId ? 'program' : 'public'),
             'channel' => 'web',
             'context' => [
-                'platform' => $validated['source'] ?? 'public',
+                'platform' => $validated['source'] ?? ($programId ? 'program' : 'public'),
+                'program_id' => $programId,
+                'program_name' => $programName,
                 'sub_topic' => $validated['sub_topic'] ?? null,
                 'submitted_via' => Auth::check() ? 'authenticated_portal' : 'public_portal',
             ],
@@ -76,8 +92,19 @@ class CarePublicController extends Controller
             ->paginate(15);
 
         $categories = ServiceCategory::where('is_active', true)->orderBy('id')->get();
+        $programs = collect();
+        if (!app()->runningUnitTests()) {
+            try {
+                $programs = \Illuminate\Support\Facades\DB::connection('program_mysql')
+                    ->table('programs')
+                    ->orderBy('name')
+                    ->get(['id', 'name']);
+            } catch (\Throwable $e) {
+                $programs = collect();
+            }
+        }
 
-        return view('care.public.my-tickets', compact('tickets', 'categories', 'user'));
+        return view('care.public.my-tickets', compact('tickets', 'categories', 'programs', 'user'));
     }
 
     public function track(Request $request)

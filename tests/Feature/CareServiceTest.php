@@ -117,6 +117,7 @@ class CareServiceTest extends TestCase
         $admin = User::factory()->create([
             'name' => 'Admin CARE',
             'email' => 'care.admin@instituthijauindonesia.or.id',
+            'role' => 'super_admin',
         ]);
 
         $createResp = $this->postJson('/api/v1/tickets', [
@@ -267,5 +268,63 @@ class CareServiceTest extends TestCase
 
         $this->get(route('care.admin.dashboard'))
             ->assertRedirect(route('care.public.my-tickets'));
+    }
+
+    public function test_admin_program_only_sees_and_handles_own_program_tickets(): void
+    {
+        $headers = ['X-CARE-CLIENT-KEY' => 'ihi-care-integration-key'];
+
+        $t12 = $this->postJson('/api/v1/tickets', [
+            'source' => 'program',
+            'service_type' => 'permission_request',
+            'subject' => 'Izin Kegiatan Program 12',
+            'description' => 'Permohonan izin peserta Program 12.',
+            'user' => ['name' => 'Peserta 12', 'email' => 'p12@example.com'],
+            'context' => ['program_id' => 12, 'program_name' => 'Green Youth 12'],
+        ], $headers)->assertStatus(201)->json('ticket.ticket_number');
+
+        $t99 = $this->postJson('/api/v1/tickets', [
+            'source' => 'elearning',
+            'service_type' => 'complaint',
+            'subject' => 'Keluhan Kelas Program 99',
+            'description' => 'Materi Program 99 error.',
+            'user' => ['name' => 'Peserta 99', 'email' => 'p99@example.com'],
+            'context' => ['program_id' => 99, 'program_name' => 'Other Program 99'],
+        ], $headers)->assertStatus(201)->json('ticket.ticket_number');
+
+        $adminProgram = User::factory()->create([
+            'name' => 'Admin Program 12',
+            'email' => 'admin12@instituthijauindonesia.or.id',
+            'role' => 'department_admin',
+            'managed_program_ids' => [12],
+        ]);
+
+        // Admin Program 12 hanya melihat tiket Program 12, tidak melihat Program 99
+        $this->actingAs($adminProgram)
+            ->get(route('care.admin.dashboard'))
+            ->assertOk()
+            ->assertSee($t12)
+            ->assertDontSee($t99);
+
+        $this->actingAs($adminProgram)
+            ->get(route('care.admin.ticket', $t12))
+            ->assertOk();
+
+        $this->actingAs($adminProgram)
+            ->get(route('care.admin.ticket', $t99))
+            ->assertStatus(403);
+
+        // Super Admin melihat semua tiket
+        $superAdmin = User::factory()->create([
+            'name' => 'Super Admin',
+            'email' => 'super@instituthijauindonesia.or.id',
+            'role' => 'super_admin',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('care.admin.dashboard'))
+            ->assertOk()
+            ->assertSee($t12)
+            ->assertSee($t99);
     }
 }

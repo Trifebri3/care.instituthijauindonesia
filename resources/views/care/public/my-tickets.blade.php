@@ -153,6 +153,16 @@
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Program Terkait (Pilih jika berkaitan dengan Program / Izin / E-Learning Program)</label>
+                    <select name="program_id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
+                        <option value="">-- Umum / Tidak Terkait Program Tertentu --</option>
+                        @foreach($programs ?? [] as $prog)
+                            <option value="{{ $prog->id }}" @selected(old('program_id') == $prog->id)>{{ $prog->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Layanan *</label>

@@ -105,6 +105,12 @@ class CareService
 
         $priority = $data['priority'] ?? $category?->default_priority ?? 'normal';
         $departmentId = $data['department_id'] ?? $category?->default_department_id;
+        if (empty($data['department_id']) && !empty($data['context']['program_id'])) {
+            $programDeptId = Department::where('code', 'PROGRAM')->value('id');
+            if ($programDeptId) {
+                $departmentId = $programDeptId;
+            }
+        }
         $slaMinutes = $category?->sla_resolution_minutes ?? 1440;
 
         $ticket = DB::transaction(function () use (
@@ -275,18 +281,30 @@ class CareService
         return $fb;
     }
 
-    public function getOverviewStats(): array
+    public function getOverviewStats(?array $managedProgramIds = null): array
     {
-        $total = Ticket::count();
-        $newCount = Ticket::where('status', 'new')->count();
-        $inProgressCount = Ticket::whereIn('status', ['assigned', 'in_progress', 'waiting_user', 'waiting_internal', 'reopened'])->count();
-        $resolvedClosedCount = Ticket::whereIn('status', ['resolved', 'closed'])->count();
-        $slaBreached = Ticket::whereNotIn('status', ['resolved', 'closed'])
+        $base = function () use ($managedProgramIds) {
+            $q = Ticket::query();
+            if ($managedProgramIds !== null) {
+                if (empty($managedProgramIds)) {
+                    $q->whereRaw('1 = 0');
+                } else {
+                    $q->whereIn('context_json->program_id', $managedProgramIds);
+                }
+            }
+            return $q;
+        };
+
+        $total = $base()->count();
+        $newCount = $base()->where('status', 'new')->count();
+        $inProgressCount = $base()->whereIn('status', ['assigned', 'in_progress', 'waiting_user', 'waiting_internal', 'reopened'])->count();
+        $resolvedClosedCount = $base()->whereIn('status', ['resolved', 'closed'])->count();
+        $slaBreached = $base()->whereNotIn('status', ['resolved', 'closed'])
             ->whereNotNull('sla_due_at')
             ->where('sla_due_at', '<', now())
             ->count();
 
-        $byPlatform = Ticket::selectRaw('source_platform, count(*) as total')
+        $byPlatform = $base()->selectRaw('source_platform, count(*) as total')
             ->groupBy('source_platform')
             ->pluck('total', 'source_platform')
             ->all();
@@ -296,7 +314,7 @@ class CareService
             ->get()
             ->map(fn ($c) => [
                 'name' => $c->name,
-                'count' => Ticket::where('service_category_id', $c->id)->count(),
+                'count' => $base()->where('service_category_id', $c->id)->count(),
             ])
             ->all();
 

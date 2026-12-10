@@ -62,12 +62,24 @@ class CareSsoController extends Controller
                 $careRole = 'department_admin';
             }
 
+            $managedProgramIds = collect($portalUser['managed_program_ids'] ?? [])
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn ($id) => $id > 0)
+                ->values()
+                ->all();
+
+            $programDeptId = $careRole === 'department_admin'
+                ? \App\Models\Department::where('code', 'PROGRAM')->value('id')
+                : null;
+
             $user = User::updateOrCreate(
                 ['email' => $portalUser['email']],
                 [
                     'name' => $portalUser['name'] ?? 'Pengguna IHI',
                     'password' => bcrypt(Str::random(32)),
                     'role' => $careRole,
+                    'managed_program_ids' => $managedProgramIds,
+                    ...($programDeptId ? ['department_id' => $programDeptId] : []),
                 ]
             );
 

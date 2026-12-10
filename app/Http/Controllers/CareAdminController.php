@@ -53,11 +53,23 @@ class CareAdminController extends Controller
     public function dashboard(Request $request)
     {
         $this->careService->ensureDefaults();
-        $stats = $this->careService->getOverviewStats();
+        /** @var User $currentUser */
+        $currentUser = Auth::user();
+        $managedProgramIds = $currentUser->isSuperAdmin() ? null : $currentUser->getManagedProgramIds();
+
+        $stats = $this->careService->getOverviewStats($managedProgramIds);
 
         $query = Ticket::query()
             ->with(['category:id,name,slug', 'department:id,name,code', 'assignedAgent:id,name'])
             ->latest('id');
+
+        if ($managedProgramIds !== null) {
+            if (empty($managedProgramIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('context_json->program_id', $managedProgramIds);
+            }
+        }
 
         if ($source = $request->string('source')->trim()->value()) {
             $query->where('source_platform', $source);
@@ -145,6 +157,20 @@ class CareAdminController extends Controller
             ->with('success', "Ringkasan WA 5 jam diproses: {$res['sent']} terkirim, {$res['skipped_cooldown']} masih dalam jeda 5 jam.");
     }
 
+    private function authorizeTicketAccess(Ticket $ticket): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        if ($user->isSuperAdmin()) {
+            return;
+        }
+
+        $ticketProgramId = (int) ($ticket->context_json['program_id'] ?? 0);
+        if ($ticketProgramId <= 0 || !in_array($ticketProgramId, $user->getManagedProgramIds(), true)) {
+            abort(403, 'Akses ditolak: Tiket ini bukan berasal dari program yang Anda kelola.');
+        }
+    }
+
     public function showTicket(string $ticketNumber)
     {
         $this->careService->ensureDefaults();
@@ -158,6 +184,8 @@ class CareAdminController extends Controller
             'attachments',
             'feedback',
         ])->where('ticket_number', $ticketNumber)->firstOrFail();
+
+        $this->authorizeTicketAccess($ticket);
 
         $departments = Department::orderBy('name')->get();
         $agents = User::orderBy('name')->get(['id', 'name', 'role']);
@@ -181,6 +209,7 @@ class CareAdminController extends Controller
     public function updateTicket(Request $request, string $ticketNumber)
     {
         $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $this->authorizeTicketAccess($ticket);
         $validated = $request->validate([
             'status' => ['required', 'in:' . implode(',', Ticket::STATUSES)],
             'priority' => ['required', 'in:' . implode(',', Ticket::PRIORITIES)],
@@ -208,6 +237,7 @@ class CareAdminController extends Controller
     public function replyTicket(Request $request, string $ticketNumber)
     {
         $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $this->authorizeTicketAccess($ticket);
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             'channel' => ['required', 'in:web,email,whatsapp,email_whatsapp'],
@@ -270,6 +300,7 @@ class CareAdminController extends Controller
     public function addInternalNote(Request $request, string $ticketNumber)
     {
         $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $this->authorizeTicketAccess($ticket);
         $validated = $request->validate(['note' => ['required', 'string', 'max:2000']]);
 
         TicketInternalNote::create([
