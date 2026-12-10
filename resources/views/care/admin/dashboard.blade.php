@@ -3,7 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CARE Central Dashboard — Institut Hijau Indonesia</title>
+    <title>CARE Melayani — Central Dashboard Institut Hijau Indonesia</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/webp" href="/logo-care.webp">
+    <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#059669">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,10 +22,14 @@
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white font-black text-sm flex items-center justify-center shadow-xs">C</div>
+                <div class="flex items-center gap-2">
+                    <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-8 w-auto object-contain">
+                    <span class="h-5 w-px bg-slate-200"></span>
+                    <img src="/logo-care.webp" alt="CARE Melayani" class="h-8 w-8 object-contain">
+                </div>
                 <div>
-                    <div class="text-sm font-extrabold text-slate-900">CARE Central Dashboard</div>
-                    <div class="text-[11px] font-semibold text-emerald-700">Unified Service Inbox &amp; SLA Monitor</div>
+                    <div class="text-sm font-extrabold text-slate-900">CARE <span class="text-emerald-700">Melayani</span></div>
+                    <div class="text-[11px] font-semibold text-slate-500">Central Service Dashboard &bull; SLA Monitor</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">

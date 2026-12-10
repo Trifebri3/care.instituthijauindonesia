@@ -3,7 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CARE — Pusat Layanan Terpadu Institut Hijau Indonesia</title>
+    <title>CARE Melayani — Pusat Layanan Terpadu Institut Hijau Indonesia</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/webp" href="/logo-care.webp">
+    <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#059669">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,12 +22,14 @@
     <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <a href="{{ route('care.public.index') }}" class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white font-black text-base flex items-center justify-center shadow-sm">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <div class="flex items-center gap-2">
+                    <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-9 w-auto object-contain">
+                    <span class="h-6 w-px bg-slate-200"></span>
+                    <img src="/logo-care.webp" alt="CARE Melayani" class="h-9 w-9 object-contain">
                 </div>
                 <div>
-                    <div class="text-sm font-extrabold text-slate-900 leading-none tracking-tight">CARE <span class="text-emerald-700">Institut Hijau</span></div>
-                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Centralized Assistance &amp; Response Ecosystem</div>
+                    <div class="text-sm font-extrabold text-slate-900 leading-none tracking-tight">CARE <span class="text-emerald-700">Melayani</span></div>
+                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Institut Hijau Indonesia &bull; Pusat Layanan Terpadu</div>
                 </div>
             </a>
 
@@ -50,7 +55,7 @@
                         Every Request Matters &bull; Every Service Connected
                     </span>
                     <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">
-                        Selamat Datang di Pusat Layanan &amp; Bantuan Terpadu CARE
+                        Selamat Datang di Pusat Layanan &amp; Bantuan Terpadu CARE Melayani
                     </h1>
                     <p class="text-sm text-emerald-100/90 leading-relaxed max-w-2xl">
                         Satu pintu resmi untuk konsultasi program, bantuan teknis E-Learning &amp; Green Forum, permohonan surat/perizinan, aspirasi pembaruan, hingga kerja sama kemitraan Institut Hijau Indonesia.

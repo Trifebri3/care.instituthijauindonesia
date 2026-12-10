@@ -3,14 +3,24 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login Petugas - CARE Admin</title>
+    <title>Masuk Petugas — CARE Melayani Institut Hijau Indonesia</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/webp" href="/logo-care.webp">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#059669">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl space-y-5">
         <div>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase">CARE Central Admin</span>
-            <h1 class="text-xl font-black text-slate-900 mt-2">Masuk ke Meja Layanan</h1>
+            <div class="flex items-center gap-3 mb-3">
+                <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-9 w-auto object-contain">
+                <span class="h-6 w-px bg-slate-200"></span>
+                <img src="/logo-care.webp" alt="CARE Melayani" class="h-9 w-9 object-contain">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold uppercase">CARE Melayani</span>
+            </div>
+            <h1 class="text-xl font-black text-slate-900">Masuk ke Meja Layanan</h1>
             <p class="text-xs text-slate-500">Satu dashboard terpusat untuk mengelola tiket E-Learning, Program, Forum, dan Publik.</p>
         </div>
 

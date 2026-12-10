@@ -3,13 +3,22 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $ticket->ticket_number }} - CARE Workspace</title>
+    <title>{{ $ticket->ticket_number }} — CARE Melayani Workspace</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/webp" href="/logo-care.webp">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#059669">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
     <header class="bg-white border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="{{ route('care.admin.dashboard') }}" class="text-xs font-extrabold text-emerald-700">&larr; Kembali ke Service Inbox</a>
+            <a href="{{ route('care.admin.dashboard') }}" class="flex items-center gap-2.5 text-xs font-extrabold text-emerald-700">
+                <img src="/logoihi.webp" alt="Institut Hijau Indonesia" class="h-7 w-auto object-contain">
+                <img src="/logo-care.webp" alt="CARE Melayani" class="h-7 w-7 object-contain">
+                <span>&larr; Kembali ke Service Inbox</span>
+            </a>
             <span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold uppercase">{{ str_replace('_', ' ', $ticket->status) }}</span>
         </div>
     </header>

@@ -1,15 +1,20 @@
 {
-  "name": "CARE Institut Hijau Indonesia",
-  "short_name": "CARE IHI",
-  "start_url": "/admin",
+  "name": "CARE Melayani — Institut Hijau Indonesia",
+  "short_name": "CARE Melayani",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#064e3b",
   "theme_color": "#059669",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64",
-      "type": "image/x-icon"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }
