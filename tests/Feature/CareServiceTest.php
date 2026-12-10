@@ -13,7 +13,7 @@ class CareServiceTest extends TestCase
 
     public function test_public_portal_create_and_track_ticket(): void
     {
-        $this->get('/')->assertStatus(200)->assertSee('CARE IHI');
+        $this->get('/')->assertStatus(200)->assertSee('Selamat Datang di Pusat Layanan');
 
         $resp = $this->post('/submit', [
             'requester_name' => 'Ayu Lestari',
