@@ -335,9 +335,6 @@ class CareService
         if (!empty($ticket->requester_email)) {
             $this->dispatchEmail($ticket->requester_email, "[{$ticket->ticket_number}] Tiket Diterima - CARE IHI", $msg);
         }
-        if (!empty($ticket->requester_phone)) {
-            $this->dispatchWhatsApp($ticket->requester_phone, $msg);
-        }
 
         // Notifikasi instan Email + Aplikasi PWA ke Admin pada Bidang terkait (WA dikirim berkala tiap 5 jam)
         $admins = User::query()

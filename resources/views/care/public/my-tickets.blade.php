@@ -138,7 +138,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp (Notifikasi Status)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp (Kontak Opsional)</label>
                         <input type="text" name="requester_phone" value="{{ old('requester_phone', $user->whatsapp_number) }}" placeholder="628..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
                     </div>
                     <div>
