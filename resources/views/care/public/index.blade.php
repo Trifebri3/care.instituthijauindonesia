@@ -104,14 +104,58 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 @foreach($categories as $cat)
+                    @php
+                        $slugKey = strtolower($cat->slug . ' ' . $cat->name);
+                        $cardMeta = match (true) {
+                            str_contains($slugKey, 'konsul') || str_contains($slugKey, 'consult') => [
+                                'bg' => 'bg-emerald-100 text-emerald-700',
+                                'badge' => 'bg-emerald-50 text-emerald-700',
+                                'path' => 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z',
+                            ],
+                            str_contains($slugKey, 'aduan') || str_contains($slugKey, 'complaint') => [
+                                'bg' => 'bg-rose-100 text-rose-700',
+                                'badge' => 'bg-rose-50 text-rose-700',
+                                'path' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+                            ],
+                            str_contains($slugKey, 'tech') || str_contains($slugKey, 'teknis') => [
+                                'bg' => 'bg-sky-100 text-sky-700',
+                                'badge' => 'bg-sky-50 text-sky-700',
+                                'path' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+                            ],
+                            str_contains($slugKey, 'izin') || str_contains($slugKey, 'permohon') || str_contains($slugKey, 'permit') => [
+                                'bg' => 'bg-amber-100 text-amber-700',
+                                'badge' => 'bg-amber-50 text-amber-700',
+                                'path' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+                            ],
+                            str_contains($slugKey, 'aspira') || str_contains($slugKey, 'saran') => [
+                                'bg' => 'bg-violet-100 text-violet-700',
+                                'badge' => 'bg-violet-50 text-violet-700',
+                                'path' => 'M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z',
+                            ],
+                            default => [
+                                'bg' => 'bg-teal-100 text-teal-700',
+                                'badge' => 'bg-teal-50 text-teal-700',
+                                'path' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
+                            ],
+                        };
+                    @endphp
                     <button type="button" onclick="selectCareCategory('{{ $cat->slug }}')"
-                            class="text-left p-5 rounded-2xl bg-white border border-slate-200/80 hover:border-emerald-400 hover:shadow-md transition group cursor-pointer flex flex-col justify-between gap-3">
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold group-hover:bg-emerald-600 group-hover:text-white transition">
-                                    {{ $cat->name }}
-                                </span>
-                                <span class="text-[10px] font-bold text-slate-400">Target SLA {{ round($cat->sla_resolution_minutes / 60) }} Jam</span>
+                            class="text-left p-5 rounded-2xl bg-white border border-slate-200/80 hover:border-emerald-400 hover:shadow-md transition group cursor-pointer flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-11 h-11 rounded-2xl {{ $cardMeta['bg'] }} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-2xs">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $cardMeta['path'] }}"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg {{ $cardMeta['badge'] }} text-[11px] font-extrabold group-hover:bg-emerald-600 group-hover:text-white transition">
+                                            {{ $cat->name }}
+                                        </span>
+                                        <div class="text-[10px] font-bold text-slate-400 mt-1">Target SLA {{ round($cat->sla_resolution_minutes / 60) }} Jam</div>
+                                    </div>
+                                </div>
                             </div>
                             <p class="text-xs text-slate-600 leading-relaxed">{{ $cat->description }}</p>
                         </div>
