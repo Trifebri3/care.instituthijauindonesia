@@ -44,7 +44,7 @@ class WhatsAppQueueService
             ->where('is_active', true)
             ->first();
 
-        if ($operator && ! in_array(Str::upper($message), ['MENU', 'RESET', 'TEST USER'], true)) {
+        if ($operator && Str::upper($message) !== 'TEST USER') {
             $handled = $this->handleOperatorCommand($operator, $message);
             if ($handled !== null) {
                 return $handled;
@@ -133,9 +133,24 @@ class WhatsAppQueueService
             ->latest('started_serving_at')
             ->first();
 
+        if (! $servingTicket) {
+            $queuedTicket = WaQueueTicket::where('wa_division_id', $operator->wa_division_id)
+                ->when($operator->wa_subdivision_id, fn ($q) => $q->where('wa_subdivision_id', $operator->wa_subdivision_id))
+                ->where('state', 'queued')
+                ->orderBy('queue_date')
+                ->orderBy('queue_number')
+                ->orderBy('id')
+                ->first();
+
+            if ($queuedTicket) {
+                $this->serveTicket($queuedTicket, $operator, $operator->name);
+                $servingTicket = $queuedTicket->fresh();
+            }
+        }
+
         if (str_starts_with($upper, '#SELESAI') || str_starts_with($upper, 'SELESAI ')) {
             if (! $servingTicket) {
-                $msg = 'Anda tidak sedang melayani tiket aktif saat ini. Ketik *#NEXT* untuk memanggil antrian.';
+                $msg = "Saat ini tidak ada antrian aktif di divisi *{$operator->division?->name}*.";
                 $this->dispatchWhatsApp($operator->phone, $msg);
                 return ['status' => 'operator_no_active', 'reply' => $msg];
             }
@@ -158,11 +173,18 @@ class WhatsAppQueueService
             $replyText = trim((string) preg_replace('/^#BALAS\b/i', '', $message));
             if ($replyText !== '') {
                 $this->replyFromDashboard($servingTicket, $replyText, $operator->name);
+                $userLabel = $servingTicket->verified_name ?: $servingTicket->sender_name ?: $servingTicket->sender_phone;
+                $this->dispatchWhatsApp(
+                    $operator->phone,
+                    "Terkirim ke *{$servingTicket->ticket_number}* ({$userLabel}).\nBalas lagi untuk lanjut chat, atau ketik *#SELESAI <komentar akhir>* jika selesai."
+                );
                 return ['status' => 'operator_replied', 'ticket' => $servingTicket->fresh(), 'reply' => $replyText];
             }
         }
 
-        return null;
+        $idleMsg = "Anda terdaftar sebagai *Operator ({$operator->division?->name})*. Saat ini belum ada antrian menunggu.\n_Jika ingin simulasi sebagai pengguna, ketik *TEST USER*._";
+        $this->dispatchWhatsApp($operator->phone, $idleMsg);
+        return ['status' => 'operator_idle', 'reply' => $idleMsg];
     }
 
     private function createNewSession(string $phone, ?string $senderName): WaQueueTicket

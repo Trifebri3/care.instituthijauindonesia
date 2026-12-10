@@ -127,5 +127,22 @@ class WhatsAppQueueTest extends TestCase
             ->assertOk()
             ->assertSee($ticket->ticket_number)
             ->assertSee('Kelas dimulai Sabtu jam 09.00 WIB ya.');
+
+        // 7. Operator can also reply directly to a queued ticket WITHOUT typing #NEXT first
+        $userPhone2 = '089911223344';
+        $this->postJson('/api/whatsapp/webhook', ['sender' => $userPhone2, 'message' => 'Halo'])->assertOk();
+        $this->postJson('/api/whatsapp/webhook', ['sender' => $userPhone2, 'message' => '1'])->assertOk();
+        $this->postJson('/api/whatsapp/webhook', ['sender' => $userPhone2, 'message' => '1'])->assertOk();
+        $this->postJson('/api/whatsapp/webhook', ['sender' => $userPhone2, 'message' => 'LEWATI'])->assertOk();
+        $this->postJson('/api/whatsapp/webhook', ['sender' => $userPhone2, 'message' => 'Login error'])->assertOk();
+
+        $this->postJson('/api/whatsapp/webhook', ['sender' => '6281234567890', 'message' => 'Sudah di solve ya'])
+            ->assertOk()
+            ->assertJsonPath('status', 'operator_replied');
+
+        $this->assertDatabaseHas('wa_chat_logs', [
+            'sender_type' => 'operator',
+            'message' => 'Sudah di solve ya',
+        ]);
     }
 }
