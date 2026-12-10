@@ -1,83 +1,141 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CARE — Pusat Layanan Terpadu Institut Hijau Indonesia</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#059669">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="{{ route('care.public.index') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center">C</div>
+<body class="bg-[#f8faf9] text-slate-900 antialiased min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="{{ route('care.public.index') }}" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white font-black text-base flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                </div>
                 <div>
-                    <div class="text-sm font-black text-slate-900 leading-none">CARE IHI</div>
-                    <div class="text-[10px] font-bold text-emerald-700">Centralized Assistance &amp; Response</div>
+                    <div class="text-sm font-extrabold text-slate-900 leading-none tracking-tight">CARE <span class="text-emerald-700">Institut Hijau</span></div>
+                    <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Centralized Assistance &amp; Response Ecosystem</div>
                 </div>
             </a>
-            <div class="flex items-center gap-2.5">
-                <a href="{{ route('care.public.track') }}" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Lacak Tiket</a>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="{{ route('care.public.track') }}" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">Lacak Tiket</a>
                 @auth
-                    <a href="{{ route('care.public.my-tickets') }}" class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100">Tiket Saya</a>
+                    <a href="{{ route('care.public.my-tickets') }}" class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition">Tiket Saya</a>
                 @else
-                    <a href="{{ route('sso.login') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Masuk SSO IHI</a>
+                    <a href="{{ route('sso.login') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">Masuk SSO IHI</a>
                 @endauth
-                <a href="{{ route('login') }}" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Portal Petugas</a>
+                <a href="{{ route('login') }}" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Portal Petugas</a>
             </div>
         </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
-        <div class="bg-gradient-to-br from-emerald-800 to-emerald-950 text-white rounded-3xl p-8 md:p-10 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="max-w-2xl space-y-2">
-                <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-extrabold uppercase tracking-wider">Every Request Matters. Every Service Connected.</span>
-                <h1 class="text-2xl md:text-3xl font-black tracking-tight">Pusat Layanan, Konsultasi &amp; Bantuan Terpadu</h1>
-                <p class="text-sm text-emerald-100/90">Ajukan konsultasi program, bantuan teknis E-Learning, perizinan, aspirasi, maupun kerja sama mitra dalam satu pintu layanan resmi.</p>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-10">
+        <!-- Welcome Hero Banner -->
+        <section class="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-3xl p-7 md:p-11 shadow-xl">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                <div class="lg:col-span-7 space-y-4">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-100 text-[11px] font-bold uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Every Request Matters &bull; Every Service Connected
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">
+                        Selamat Datang di Pusat Layanan &amp; Bantuan Terpadu CARE
+                    </h1>
+                    <p class="text-sm text-emerald-100/90 leading-relaxed max-w-2xl">
+                        Satu pintu resmi untuk konsultasi program, bantuan teknis E-Learning &amp; Green Forum, permohonan surat/perizinan, aspirasi pembaruan, hingga kerja sama kemitraan Institut Hijau Indonesia.
+                    </p>
+                    <div class="flex flex-wrap gap-3 pt-1">
+                        <a href="#form-layanan" class="px-5 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-xs shadow-sm transition">
+                            Ajukan Layanan Sekarang
+                        </a>
+                        @guest
+                            <a href="{{ route('sso.login') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600/40 hover:bg-emerald-600/60 border border-emerald-400/40 text-white font-bold text-xs transition">
+                                Login Akun Peserta / Alumni (SSO)
+                            </a>
+                        @endguest
+                    </div>
+                </div>
+
+                <!-- Quick Ticket Tracker Card -->
+                <div class="lg:col-span-5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 p-5 space-y-3">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Lacak Status Permintaan Anda</div>
+                    <p class="text-xs text-emerald-100/80">Sudah memiliki nomor tiket? Masukkan nomor tiket Anda untuk memantau progres penanganan dan membalas petugas.</p>
+                    <form action="{{ route('care.public.track') }}" method="GET" class="flex gap-2">
+                        <input type="text" name="ticket_number" placeholder="Contoh: CARE-2026-0001" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-bold placeholder:text-slate-400 focus:outline-none" required>
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-extrabold text-xs cursor-pointer transition">Cek Status</button>
+                    </form>
+                    <div class="text-[11px] text-emerald-200/90 pt-1">
+                        Terhubung ke: <strong>Program</strong> &bull; <strong>E-Learning</strong> &bull; <strong>Green Forum</strong> &bull; <strong>Alumni</strong> &bull; <strong>Publik</strong>
+                    </div>
+                </div>
             </div>
-            <form action="{{ route('care.public.track') }}" method="GET" class="bg-white/10 backdrop-blur p-3 rounded-2xl border border-white/20 flex gap-2 w-full md:w-80">
-                <input type="text" name="ticket_number" placeholder="Masukkan No. Tiket (CARE-...)" class="flex-1 px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold" required>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer">Lacak</button>
-            </form>
-        </div>
+        </section>
 
         @if($errors->any())
-            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold space-y-1">
                 @foreach($errors->all() as $err) <div>- {{ $err }}</div> @endforeach
             </div>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div class="lg:col-span-5 space-y-3">
-                <h2 class="text-base font-black text-slate-900">6 Kategori Layanan Resmi CARE</h2>
-                <p class="text-xs text-slate-500">Pilih kategori sesuai kebutuhan Anda; tiket otomatis diarahkan ke unit terkait dengan target waktu penyelesaian (SLA).</p>
-                <div class="space-y-2.5 pt-2">
-                    @foreach($categories as $cat)
-                        <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-black text-slate-900">{{ $cat->name }}</span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">SLA {{ round($cat->sla_resolution_minutes / 60) }} Jam</span>
-                            </div>
-                            <p class="text-[11px] text-slate-500 mt-1">{{ $cat->description }}</p>
-                        </div>
-                    @endforeach
+        <!-- 6 Interactive Service Category Cards -->
+        <section class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Pilih Jenis Layanan yang Dibutuhkan</h2>
+                    <p class="text-xs text-slate-500">Klik salah satu kartu kategori di bawah untuk langsung mengisi formulir sesuai jenis layanan.</p>
                 </div>
             </div>
 
-            <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs">
-                <h2 class="text-lg font-black text-slate-900">Ajukan Permintaan Layanan / Aduan</h2>
-                <p class="text-xs text-slate-500 mb-5">Nomor tiket unik akan langsung dibuat dan dikirim ke email/WhatsApp Anda.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach($categories as $cat)
+                    <button type="button" onclick="selectCareCategory('{{ $cat->slug }}')"
+                            class="text-left p-5 rounded-2xl bg-white border border-slate-200/80 hover:border-emerald-400 hover:shadow-md transition group cursor-pointer flex flex-col justify-between gap-3">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold group-hover:bg-emerald-600 group-hover:text-white transition">
+                                    {{ $cat->name }}
+                                </span>
+                                <span class="text-[10px] font-bold text-slate-400">Target SLA {{ round($cat->sla_resolution_minutes / 60) }} Jam</span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">{{ $cat->description }}</p>
+                        </div>
+                        <div class="text-[11px] font-bold text-emerald-700 group-hover:translate-x-1 transition-transform">
+                            Ajukan layanan ini &rarr;
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+
+        <!-- Main Form + Quick FAQ -->
+        <section id="form-layanan" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs space-y-5">
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-lg font-extrabold text-slate-900">Formulir Permintaan Layanan &amp; Pengaduan</h2>
+                    <p class="text-xs text-slate-500 mt-1">Isi data dengan lengkap agar tim unit terkait dapat merespons dengan cepat. Nomor tiket otomatis dikirim ke email Anda.</p>
+                </div>
 
                 <form action="{{ route('care.public.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                            <input type="text" name="requester_name" value="{{ old('requester_name', auth()->user()?->name) }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <input type="text" name="requester_name" value="{{ old('requester_name', auth()->user()?->name) }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Email Aktif *</label>
-                            <input type="email" name="requester_email" value="{{ old('requester_email', auth()->user()?->email) }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <input type="email" name="requester_email" value="{{ old('requester_email', auth()->user()?->email) }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
                         </div>
                     </div>
 
@@ -88,7 +146,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Platform / Layanan Terkait *</label>
-                            <select name="source" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                            <select name="source" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
                                 <option value="public">Layanan Publik / Umum</option>
                                 <option value="program">Portal Program &amp; Pendaftaran</option>
                                 <option value="elearning">E-Learning LMS &amp; Kelas</option>
@@ -101,7 +159,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Layanan *</label>
-                            <select name="service_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>
+                            <select id="care-service-type" name="service_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" required>
                                 @foreach($categories as $cat)
                                     <option value="{{ $cat->slug }}">{{ $cat->name }}</option>
                                 @endforeach
@@ -109,7 +167,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Sub-Topik Spesifik</label>
-                            <select name="sub_topic" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                            <select name="sub_topic" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
                                 <option value="Konsultasi Pendaftaran / Program">Konsultasi Program / Beasiswa</option>
                                 <option value="Kendala Login / Akun SSO">Kendala Login / Akun SSO</option>
                                 <option value="Kendala Upload Berkas / Kuis">Kendala Upload Berkas / Kuis</option>
@@ -121,7 +179,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Urgensi</label>
-                            <select name="priority" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+                            <select name="priority" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
                                 <option value="normal">Normal</option>
                                 <option value="low">Rendah</option>
                                 <option value="high">Tinggi</option>
@@ -145,12 +203,48 @@
                         <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50">
                     </div>
 
-                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer">
+                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer transition">
                         Kirim Permintaan ke CARE
                     </button>
                 </form>
             </div>
-        </div>
+
+            <!-- Sidebar Info & FAQ -->
+            <div class="lg:col-span-4 space-y-4">
+                <div class="bg-white rounded-3xl border border-slate-200/80 p-6 space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-900">Alur Penanganan Tiket CARE</h3>
+                    <ol class="space-y-2.5 text-xs text-slate-600">
+                        <li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">1</span><span>Tiket dibuat dan otomatis mendapat nomor unik <strong>CARE-YYYY-XXXX</strong>.</span></li>
+                        <li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">2</span><span>Sistem meneruskan tiket ke unit terkait (Program, IT Support, atau Sekretariat).</span></li>
+                        <li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">3</span><span>Anda dapat memantau dan membalas melalui halaman Lacak Tiket, Email, atau WhatsApp.</span></li>
+                        <li class="flex gap-2.5"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0">4</span><span>Setelah ditandai selesai (Resolved), Anda dapat mengonfirmasi penutupan kasus &amp; memberi rating.</span></li>
+                    </ol>
+                </div>
+
+                <div class="bg-slate-900 text-white rounded-3xl p-6 space-y-3">
+                    <h3 class="text-sm font-extrabold text-emerald-400">Kontak Resmi Layanan</h3>
+                    <div class="text-xs text-slate-300 space-y-1.5">
+                        <div><strong>IT Support:</strong> itsupport@instituthijauindonesia.or.id</div>
+                        <div><strong>Official DTI:</strong> dti@instituthijauindonesia.or.id</div>
+                        <div><strong>WhatsApp CARE:</strong> +62 878-8964-5086</div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-400">
+        &copy; {{ date('Y') }} Institut Hijau Indonesia &bull; CARE Centralized Assistance &amp; Response Ecosystem
+    </footer>
+
+    <script>
+        function selectCareCategory(slug) {
+            const select = document.getElementById('care-service-type');
+            if (select) {
+                select.value = slug;
+            }
+            document.getElementById('form-layanan')?.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
 </body>
 </html>
