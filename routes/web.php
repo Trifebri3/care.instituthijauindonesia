@@ -6,9 +6,9 @@ use App\Http\Controllers\CareSsoController;
 use App\Http\Middleware\EnsureCareStaff;
 use Illuminate\Support\Facades\Route;
 
-// Public Service Portal
+// Service Portal (Submit khusus akun login Program IHI)
 Route::get('/', [CarePublicController::class, 'index'])->name('care.public.index');
-Route::post('/submit', [CarePublicController::class, 'store'])->name('care.public.store');
+Route::middleware('auth')->post('/submit', [CarePublicController::class, 'store'])->name('care.public.store');
 Route::get('/track', [CarePublicController::class, 'track'])->name('care.public.track');
 Route::post('/track/{ticketNumber}/reply', [CarePublicController::class, 'reply'])->name('care.public.reply');
 Route::post('/track/{ticketNumber}/feedback', [CarePublicController::class, 'feedback'])->name('care.public.feedback');

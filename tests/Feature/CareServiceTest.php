@@ -13,9 +13,28 @@ class CareServiceTest extends TestCase
 
     public function test_public_portal_create_and_track_ticket(): void
     {
-        $this->get('/')->assertStatus(200)->assertSee('Selamat Datang di Pusat Layanan');
+        // Guest tidak boleh melihat form maupun submit langsung
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Selamat Datang di Pusat Layanan')
+            ->assertSee('Masuk dengan Akun Program (SSO)')
+            ->assertDontSee('Formulir Permintaan Layanan');
 
-        $resp = $this->post('/submit', [
+        $this->post('/submit', [
+            'requester_name' => 'Ayu Lestari',
+            'requester_email' => 'ayu@example.com',
+            'service_type' => 'consultation',
+            'subject' => 'Tanpa Login',
+            'description' => 'Harus ditolak jika belum login.',
+        ])->assertRedirect(route('login'));
+
+        $user = User::factory()->create([
+            'name' => 'Ayu Lestari',
+            'email' => 'ayu@example.com',
+            'role' => 'public_user',
+        ]);
+
+        $resp = $this->actingAs($user)->post('/submit', [
             'requester_name' => 'Ayu Lestari',
             'requester_email' => 'ayu@example.com',
             'requester_phone' => '628123456789',

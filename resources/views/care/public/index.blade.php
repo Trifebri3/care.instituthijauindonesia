@@ -170,6 +170,7 @@
         <!-- Main Form + Quick FAQ -->
         <section id="form-layanan" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs space-y-5">
+                @auth
                 <div class="border-b border-slate-100 pb-4">
                     <h2 class="text-lg font-extrabold text-slate-900">Formulir Permintaan Layanan &amp; Pengaduan</h2>
                     <p class="text-xs text-slate-500 mt-1">Isi data dengan lengkap agar tim unit terkait dapat merespons dengan cepat. Nomor tiket otomatis dikirim ke email Anda.</p>
@@ -256,6 +257,32 @@
                         Kirim Permintaan ke CARE
                     </button>
                 </form>
+                @else
+                <div class="py-8 px-4 text-center space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5 max-w-md mx-auto">
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
+                            Khusus Akun Portal Program IHI
+                        </span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Masuk untuk Mengajukan Layanan</h2>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Layanan pengajuan tiket <strong>CARE Melayani</strong> hanya tersedia bagi pengguna yang sudah memiliki akun terdaftar di <strong>program.instituthijauindonesia.or.id</strong>.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                        <a href="{{ route('sso.login') }}" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                            Masuk dengan Akun Program (SSO)
+                        </a>
+                        <a href="https://program.instituthijauindonesia.or.id/register" target="_blank" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                            Daftar Akun di Portal Program
+                        </a>
+                    </div>
+                </div>
+                @endauth
             </div>
 
             <!-- Sidebar Info & FAQ -->
