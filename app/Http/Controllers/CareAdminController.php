@@ -349,8 +349,14 @@ class CareAdminController extends Controller
                 'created_at' => now(),
             ]);
 
+            $activeMailer = (string) config('mail.default');
+            if ($activeMailer === 'log' && !app()->runningUnitTests()) {
+                return redirect()->route('care.admin.dashboard')
+                    ->with('error', 'MAIL_MAILER di .env server masih "log" (email hanya tercatat di log, belum terkirim via SMTP). Ubah ke MAIL_MAILER=smtp lalu jalankan php artisan config:cache.');
+            }
+
             return redirect()->route('care.admin.dashboard')
-                ->with('success', 'Pengujian Email berhasil dikirim ke ' . $validated['email'] . ' (' . now()->format('d M Y H:i:s') . ' WIB).');
+                ->with('success', 'Pengujian Email (' . strtoupper($activeMailer) . ') berhasil dikirim ke ' . $validated['email'] . ' (' . now()->format('d M Y H:i:s') . ' WIB).');
         } catch (\Throwable $e) {
             return redirect()->route('care.admin.dashboard')
                 ->with('error', 'Pengujian Email gagal: ' . $e->getMessage());
