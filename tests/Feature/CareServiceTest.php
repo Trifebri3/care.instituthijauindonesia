@@ -208,4 +208,45 @@ class CareServiceTest extends TestCase
 
         $this->assertTrue(true);
     }
+
+    public function test_sso_callback_and_my_tickets_and_public_attachment(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Http::fake([
+            '*/api/sso/validate' => \Illuminate\Support\Facades\Http::response([
+                'user' => [
+                    'name' => 'Peserta SSO',
+                    'email' => 'peserta.sso@example.com',
+                    'role' => 'Peserta',
+                ],
+            ], 200),
+        ]);
+
+        // Public submission with attachment + sub_topic + priority
+        $file = \Illuminate\Http\UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
+        $this->post('/submit', [
+            'requester_name' => 'Peserta SSO',
+            'requester_email' => 'peserta.sso@example.com',
+            'source' => 'program',
+            'service_type' => 'permission_request',
+            'sub_topic' => 'Permohonan Surat / Perizinan',
+            'priority' => 'high',
+            'subject' => 'Permohonan Surat Keterangan Aktif',
+            'description' => 'Mohon diterbitkan surat keterangan peserta.',
+            'attachment' => $file,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('ticket_attachments', ['original_name' => 'bukti.pdf']);
+
+        // SSO login routes regular user to /my-tickets & blocks /admin
+        $this->get('/sso/callback?token=valid-sso-token')
+            ->assertRedirect(route('care.public.my-tickets'));
+
+        $this->get(route('care.public.my-tickets'))
+            ->assertStatus(200)
+            ->assertSee('Permohonan Surat Keterangan Aktif');
+
+        $this->get(route('care.admin.dashboard'))
+            ->assertRedirect(route('care.public.my-tickets'));
+    }
 }

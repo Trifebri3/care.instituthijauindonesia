@@ -42,4 +42,9 @@ return [
         'it_support' => env('CARE_IT_SUPPORT_EMAIL', 'itsupport@instituthijauindonesia.or.id'),
     ],
 
+    'portal' => [
+        'url' => rtrim((string) env('PORTAL_PROGRAM_URL', 'https://program.instituthijauindonesia.or.id'), '/'),
+        'api_key' => (string) env('LMS_API_KEY', ''),
+    ],
+
 ];

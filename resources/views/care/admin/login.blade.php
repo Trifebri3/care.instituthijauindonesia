@@ -30,6 +30,17 @@
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Masuk Dashboard CARE</button>
         </form>
+
+        <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="flex-shrink mx-3 text-[10px] font-bold text-slate-400 uppercase">Atau</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <a href="{{ route('sso.login') }}" class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs font-extrabold transition">
+            Masuk dengan Akun IHI (SSO Portal)
+        </a>
+
         <div class="text-center">
             <a href="{{ route('care.public.index') }}" class="text-xs font-bold text-slate-400 hover:text-slate-700">&larr; Kembali ke Portal Publik</a>
         </div>

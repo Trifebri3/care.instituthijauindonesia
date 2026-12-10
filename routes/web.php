@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\CareAdminController;
 use App\Http\Controllers\CarePublicController;
+use App\Http\Controllers\CareSsoController;
+use App\Http\Middleware\EnsureCareStaff;
 use Illuminate\Support\Facades\Route;
 
 // Public Service Portal
@@ -11,13 +13,20 @@ Route::get('/track', [CarePublicController::class, 'track'])->name('care.public.
 Route::post('/track/{ticketNumber}/reply', [CarePublicController::class, 'reply'])->name('care.public.reply');
 Route::post('/track/{ticketNumber}/feedback', [CarePublicController::class, 'feedback'])->name('care.public.feedback');
 
+// Authenticated User Ticket Portal (via SSO / Login)
+Route::middleware('auth')->get('/my-tickets', [CarePublicController::class, 'myTickets'])->name('care.public.my-tickets');
+
+// SSO Portal Program
+Route::get('/sso/login', [CareSsoController::class, 'redirectToPortal'])->name('sso.login');
+Route::get('/sso/callback', [CareSsoController::class, 'callback'])->name('sso.callback');
+
 // Admin Auth
 Route::get('/admin/login', [CareAdminController::class, 'loginForm'])->name('login');
 Route::post('/admin/login', [CareAdminController::class, 'login'])->name('care.admin.login.submit');
 Route::post('/admin/logout', [CareAdminController::class, 'logout'])->name('care.admin.logout');
 
 // Central Admin Dashboard
-Route::middleware('auth')->prefix('admin')->name('care.admin.')->group(function () {
+Route::middleware(['auth', EnsureCareStaff::class])->prefix('admin')->name('care.admin.')->group(function () {
     Route::get('/', [CareAdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/tickets/{ticketNumber}', [CareAdminController::class, 'showTicket'])->name('ticket');
     Route::patch('/tickets/{ticketNumber}', [CareAdminController::class, 'updateTicket'])->name('ticket.update');
