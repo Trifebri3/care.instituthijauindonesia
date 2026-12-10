@@ -110,7 +110,7 @@ class CareAdminController extends Controller
 
                 $fallbackName = Ticket::query()
                     ->where('context_json->program_id', $pid)
-                    ->value('context_json->program_name');
+                    ->first(['context_json'])?->context_json['program_name'] ?? null;
 
                 $managedProgramsList->push((object) [
                     'id' => $pid,
