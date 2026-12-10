@@ -46,12 +46,19 @@ class CareSsoController extends Controller
             }
 
             $portalRole = Str::lower((string) ($portalUser['role'] ?? $portalUser['status'] ?? 'peserta'));
-            $isOfficial = str_ends_with(Str::lower($portalUser['email']), '@instituthijauindonesia.or.id');
+            $portalRolesList = collect($portalUser['roles'] ?? [])->map(fn ($r) => Str::lower((string) $r))->all();
+            $emailLower = Str::lower((string) $portalUser['email']);
+            $itOfficialEmails = [
+                Str::lower((string) config('services.care_emails.official_it', 'dti@instituthijauindonesia.or.id')),
+                Str::lower((string) config('services.care_emails.innovation', 'innovation@instituthijauindonesia.or.id')),
+                Str::lower((string) config('services.care_emails.rnd', 'rnd@instituthijauindonesia.or.id')),
+                Str::lower((string) config('services.care_emails.it_support', 'itsupport@instituthijauindonesia.or.id')),
+            ];
 
             $careRole = 'public_user';
-            if (str_contains($portalRole, 'super') || $isOfficial) {
+            if (str_contains($portalRole, 'super') || in_array('super admin', $portalRolesList, true) || in_array($emailLower, $itOfficialEmails, true)) {
                 $careRole = 'super_admin';
-            } elseif (str_contains($portalRole, 'admin')) {
+            } elseif (str_contains($portalRole, 'admin') || in_array('admin program', $portalRolesList, true)) {
                 $careRole = 'department_admin';
             }
 
