@@ -169,120 +169,46 @@
 
         <!-- Main Form + Quick FAQ -->
         <section id="form-layanan" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs space-y-5">
-                @auth
-                <div class="border-b border-slate-100 pb-4">
-                    <h2 class="text-lg font-extrabold text-slate-900">Formulir Permintaan Layanan &amp; Pengaduan</h2>
-                    <p class="text-xs text-slate-500 mt-1">Isi data dengan lengkap agar tim unit terkait dapat merespons dengan cepat. Nomor tiket otomatis dikirim ke email Anda.</p>
-                </div>
-
-                <form action="{{ route('care.public.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
-                    @csrf
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                            <input type="text" name="requester_name" value="{{ old('requester_name', auth()->user()?->name) }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Email Aktif *</label>
-                            <input type="email" name="requester_email" value="{{ old('requester_email', auth()->user()?->email) }}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" required>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp (Notifikasi Status)</label>
-                            <input type="text" name="requester_phone" value="{{ old('requester_phone', auth()->user()?->whatsapp_number) }}" placeholder="628..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Platform / Layanan Terkait *</label>
-                            <select name="source" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
-                                <option value="public">Layanan Publik / Umum</option>
-                                <option value="program">Portal Program &amp; Pendaftaran</option>
-                                <option value="elearning">E-Learning LMS &amp; Kelas</option>
-                                <option value="forum">Green Forum</option>
-                                <option value="alumni">Portal Alumni &amp; Sertifikat</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Layanan *</label>
-                            <select id="care-service-type" name="service_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" required>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->slug }}">{{ $cat->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Sub-Topik Spesifik</label>
-                            <select name="sub_topic" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
-                                <option value="Konsultasi Pendaftaran / Program">Konsultasi Program / Beasiswa</option>
-                                <option value="Kendala Login / Akun SSO">Kendala Login / Akun SSO</option>
-                                <option value="Kendala Upload Berkas / Kuis">Kendala Upload Berkas / Kuis</option>
-                                <option value="Permohonan Surat / Perizinan">Permohonan Surat / Perizinan</option>
-                                <option value="Kemitraan & Kunjungan Lembaga">Kemitraan &amp; Kunjungan</option>
-                                <option value="Saran Pembaharuan Sistem">Saran Pembaharuan Sistem</option>
-                                <option value="Lainnya">Lainnya</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Tingkat Urgensi</label>
-                            <select name="priority" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white">
-                                <option value="normal">Normal</option>
-                                <option value="low">Rendah</option>
-                                <option value="high">Tinggi</option>
-                                <option value="urgent">Mendesak (Urgent)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Subjek / Judul Permintaan *</label>
-                        <input type="text" name="subject" value="{{ old('subject') }}" placeholder="Cth: Kendala akses materi kelas E-Learning atau permohonan surat pengantar" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Lengkap *</label>
-                        <textarea name="description" rows="4" placeholder="Jelaskan kronologi, nama program/kelas, atau kebutuhan Anda secara detail..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" required>{{ old('description') }}</textarea>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Lampiran Bukti / Dokumen / Screenshot (Opsional, maks 5MB)</label>
-                        <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50">
-                    </div>
-
-                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer transition">
-                        Kirim Permintaan ke CARE
-                    </button>
-                </form>
-                @else
-                <div class="py-8 px-4 text-center space-y-4">
+            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs">
+                <div class="py-6 px-2 sm:px-4 text-center space-y-4">
                     <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                         </svg>
                     </div>
-                    <div class="space-y-1.5 max-w-md mx-auto">
+                    <div class="space-y-1.5 max-w-lg mx-auto">
                         <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
                             Khusus Akun Portal Program IHI
                         </span>
-                        <h2 class="text-lg font-extrabold text-slate-900">Masuk untuk Mengajukan Layanan</h2>
+                        <h2 class="text-lg font-extrabold text-slate-900">
+                            @auth
+                                Ajukan &amp; Kelola Tiket di Menu Tiket Saya
+                            @else
+                                Masuk untuk Mengajukan Layanan
+                            @endauth
+                        </h2>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            Layanan pengajuan tiket <strong>CARE Melayani</strong> hanya tersedia bagi pengguna yang sudah memiliki akun terdaftar di <strong>program.instituthijauindonesia.or.id</strong>.
+                            Pengajuan layanan <strong>CARE Melayani</strong> tersedia khusus di halaman <strong>Tiket Saya</strong> bagi pengguna yang sudah login dengan akun <strong>program.instituthijauindonesia.or.id</strong>.
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-                        <a href="{{ route('sso.login') }}" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
-                            Masuk dengan Akun Program (SSO)
-                        </a>
-                        <a href="https://program.instituthijauindonesia.or.id/register" target="_blank" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
-                            Daftar Akun di Portal Program
-                        </a>
+                        @auth
+                            <a href="{{ route('care.public.my-tickets', ['tab' => 'form']) }}" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                                Buka Menu Form Layanan
+                            </a>
+                            <a href="{{ route('care.public.my-tickets') }}" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                                Lihat Riwayat Tiket Saya
+                            </a>
+                        @else
+                            <a href="{{ route('sso.login') }}" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                                Masuk dengan Akun Program (SSO)
+                            </a>
+                            <a href="https://program.instituthijauindonesia.or.id/register" target="_blank" class="px-5 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                                Daftar Akun di Portal Program
+                            </a>
+                        @endauth
                     </div>
                 </div>
-                @endauth
             </div>
 
             <!-- Sidebar Info & FAQ -->
@@ -315,11 +241,11 @@
 
     <script>
         function selectCareCategory(slug) {
-            const select = document.getElementById('care-service-type');
-            if (select) {
-                select.value = slug;
-            }
-            document.getElementById('form-layanan')?.scrollIntoView({ behavior: 'smooth' });
+            @auth
+                window.location.href = "{{ route('care.public.my-tickets') }}?tab=form&category=" + encodeURIComponent(slug);
+            @else
+                window.location.href = "{{ route('sso.login') }}";
+            @endauth
         }
     </script>
 </body>

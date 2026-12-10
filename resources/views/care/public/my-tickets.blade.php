@@ -158,7 +158,7 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Layanan *</label>
                         <select id="my-care-service-type" name="service_type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white" required>
                             @foreach($categories as $cat)
-                                <option value="{{ $cat->slug }}">{{ $cat->name }}</option>
+                                <option value="{{ $cat->slug }}" {{ request('category') === $cat->slug ? 'selected' : '' }}>{{ $cat->name }}</option>
                             @endforeach
                         </select>
                     </div>
