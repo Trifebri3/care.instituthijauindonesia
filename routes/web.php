@@ -3,6 +3,7 @@
 use App\Http\Controllers\CareAdminController;
 use App\Http\Controllers\CarePublicController;
 use App\Http\Controllers\CareSsoController;
+use App\Http\Controllers\WhatsAppQueueController;
 use App\Http\Middleware\EnsureCareStaff;
 use Illuminate\Support\Facades\Route;
 
@@ -40,4 +41,19 @@ Route::middleware(['auth', EnsureCareStaff::class])->prefix('admin')->name('care
     Route::post('/sync-elearning', [CareAdminController::class, 'syncElearning'])->name('sync-elearning');
     Route::post('/test-email', [CareAdminController::class, 'testEmail'])->name('test-email');
     Route::post('/test-whatsapp', [CareAdminController::class, 'testWhatsApp'])->name('test-whatsapp');
+
+    // Isolated WhatsApp Service Queue & Operator Module
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [WhatsAppQueueController::class, 'index'])->name('index');
+        Route::post('/divisions', [WhatsAppQueueController::class, 'storeDivision'])->name('divisions.store');
+        Route::delete('/divisions/{division}', [WhatsAppQueueController::class, 'deleteDivision'])->name('divisions.delete');
+        Route::post('/subdivisions', [WhatsAppQueueController::class, 'storeSubdivision'])->name('subdivisions.store');
+        Route::delete('/subdivisions/{subdivision}', [WhatsAppQueueController::class, 'deleteSubdivision'])->name('subdivisions.delete');
+        Route::post('/operators', [WhatsAppQueueController::class, 'storeOperator'])->name('operators.store');
+        Route::delete('/operators/{operator}', [WhatsAppQueueController::class, 'deleteOperator'])->name('operators.delete');
+        Route::post('/tickets/{ticket}/serve', [WhatsAppQueueController::class, 'serveTicket'])->name('tickets.serve');
+        Route::post('/tickets/{ticket}/reply', [WhatsAppQueueController::class, 'replyTicket'])->name('tickets.reply');
+        Route::post('/tickets/{ticket}/close', [WhatsAppQueueController::class, 'closeTicket'])->name('tickets.close');
+        Route::post('/simulate', [WhatsAppQueueController::class, 'simulateInbound'])->name('simulate');
+    });
 });

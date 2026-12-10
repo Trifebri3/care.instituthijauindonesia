@@ -77,6 +77,12 @@
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $view === 'inbox' && !request('status') && !request('sla') && empty($selectedProgramId) ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $stats['total_tickets'] }}</span>
                 </a>
 
+                <a href="{{ route('care.admin.whatsapp.index') }}"
+                   class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-extrabold transition bg-emerald-50/80 text-emerald-900 border border-emerald-200/80 hover:bg-emerald-100">
+                    <span>WhatsApp</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-black">Antrian</span>
+                </a>
+
                 @if($isSuper)
                     <!-- HIGHLIGHT KHUSUS LAYANAN IT (SUPER ADMIN ONLY) -->
                     <a href="{{ route('care.admin.dashboard', ['view' => 'it']) }}"
