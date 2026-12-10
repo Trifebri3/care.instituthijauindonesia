@@ -37,4 +37,6 @@ Route::middleware(['auth', EnsureCareStaff::class])->prefix('admin')->name('care
     Route::post('/notifications/read', [CareAdminController::class, 'markNotificationsRead'])->name('notifications.read');
     Route::post('/wa-digest/run', [CareAdminController::class, 'triggerWaDigest'])->name('wa-digest.run');
     Route::post('/sync-elearning', [CareAdminController::class, 'syncElearning'])->name('sync-elearning');
+    Route::post('/test-email', [CareAdminController::class, 'testEmail'])->name('test-email');
+    Route::post('/test-whatsapp', [CareAdminController::class, 'testWhatsApp'])->name('test-whatsapp');
 });

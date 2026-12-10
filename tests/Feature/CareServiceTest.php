@@ -346,5 +346,25 @@ class CareServiceTest extends TestCase
         $this->assertArrayHasKey('Aduan & Pengaduan', $digest['details'][0]['by_category']);
         $this->assertArrayHasKey('Permohonan & Perizinan', $digest['details'][0]['by_category']);
         $this->assertStringContainsString('Rincian Per Kategori', $digest['details'][0]['message_preview']);
+
+        // Super Admin dapat mengakses menu pengujian Email & WA; Admin Program ditolak (403)
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->actingAs($adminProgram)
+            ->post(route('care.admin.test-email'), ['email' => 'test@example.com'])
+            ->assertStatus(403);
+
+        $this->actingAs($adminProgram)
+            ->post(route('care.admin.test-whatsapp'), ['phone' => '628123456789'])
+            ->assertStatus(403);
+
+        $this->actingAs($superAdmin)
+            ->post(route('care.admin.test-email'), ['email' => 'dti@instituthijauindonesia.or.id'])
+            ->assertRedirect(route('care.admin.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->actingAs($superAdmin)
+            ->post(route('care.admin.test-whatsapp'), ['phone' => '628222222222'])
+            ->assertRedirect(route('care.admin.dashboard'))
+            ->assertSessionHas('success');
     }
 }

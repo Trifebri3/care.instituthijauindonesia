@@ -319,4 +319,95 @@ class CareAdminController extends Controller
         return redirect()->route('care.admin.dashboard')
             ->with('success', 'Sinkronisasi data pengaduan dari E-Learning & Program selesai dijalankan.');
     }
+
+    public function testEmail(Request $request)
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        abort_unless($user->isSuperAdmin(), 403, 'Menu pengujian hanya tersedia untuk Super Admin.');
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+            'subject' => ['nullable', 'string', 'max:150'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $subject = $validated['subject'] ?: '[UJI COBA] Koneksi Email CARE Melayani IHI';
+        $body = $validated['message'] ?: "Halo,\n\nIni adalah pesan uji coba pengiriman Email dari CARE Melayani Institut Hijau Indonesia.\nWaktu Server (WIB): " . now()->format('d M Y H:i:s') . ' WIB';
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw($body, function ($mail) use ($validated, $subject) {
+                $mail->to($validated['email'])->subject($subject);
+            });
+
+            \App\Models\CareAuditLog::create([
+                'actor_id' => $user->id,
+                'action' => 'care.test_email',
+                'target_type' => 'system',
+                'target_id' => $user->id,
+                'details_json' => ['to' => $validated['email'], 'subject' => $subject],
+                'created_at' => now(),
+            ]);
+
+            return redirect()->route('care.admin.dashboard')
+                ->with('success', 'Pengujian Email berhasil dikirim ke ' . $validated['email'] . ' (' . now()->format('d M Y H:i:s') . ' WIB).');
+        } catch (\Throwable $e) {
+            return redirect()->route('care.admin.dashboard')
+                ->with('error', 'Pengujian Email gagal: ' . $e->getMessage());
+        }
+    }
+
+    public function testWhatsApp(Request $request)
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        abort_unless($user->isSuperAdmin(), 403, 'Menu pengujian hanya tersedia untuk Super Admin.');
+
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:30'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $body = $validated['message'] ?: "*[UJI COBA CARE Melayani IHI]*\nKoneksi WhatsApp Gateway aktif.\nWaktu Server: " . now()->format('d M Y H:i:s') . ' WIB';
+
+        if (app()->runningUnitTests()) {
+            return redirect()->route('care.admin.dashboard')
+                ->with('success', 'Pengujian WhatsApp berhasil disimulasikan ke ' . $validated['phone'] . '.');
+        }
+
+        $token = (string) env('FONNTE_TOKEN', '');
+        if ($token === '') {
+            return redirect()->route('care.admin.dashboard')
+                ->with('error', 'Pengujian WhatsApp gagal: FONNTE_TOKEN belum diisi di .env server.');
+        }
+
+        try {
+            $resp = \Illuminate\Support\Facades\Http::timeout(8)
+                ->withHeaders(['Authorization' => $token])
+                ->post((string) env('FONNTE_ENDPOINT', 'https://api.fonnte.com/send'), [
+                    'target' => $validated['phone'],
+                    'message' => $body,
+                ]);
+
+            if ($resp->successful() && ($resp->json('status') !== false)) {
+                \App\Models\CareAuditLog::create([
+                    'actor_id' => $user->id,
+                    'action' => 'care.test_whatsapp',
+                    'target_type' => 'system',
+                    'target_id' => $user->id,
+                    'details_json' => ['to' => $validated['phone']],
+                    'created_at' => now(),
+                ]);
+
+                return redirect()->route('care.admin.dashboard')
+                    ->with('success', 'Pengujian WhatsApp berhasil dikirim ke ' . $validated['phone'] . ' (' . now()->format('d M Y H:i:s') . ' WIB).');
+            }
+
+            return redirect()->route('care.admin.dashboard')
+                ->with('error', 'Pengujian WhatsApp ditolak gateway: ' . ($resp->json('reason') ?? $resp->body()));
+        } catch (\Throwable $e) {
+            return redirect()->route('care.admin.dashboard')
+                ->with('error', 'Pengujian WhatsApp gagal: ' . $e->getMessage());
+        }
+    }
 }

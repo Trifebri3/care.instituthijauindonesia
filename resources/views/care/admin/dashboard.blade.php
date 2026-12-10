@@ -33,6 +33,11 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                @if(auth()->user()->isSuperAdmin())
+                    <button type="button" onclick="document.getElementById('superadmin-test-panel').classList.toggle('hidden')" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap transition">
+                        Uji Email &amp; WA
+                    </button>
+                @endif
                 <form action="{{ route('care.admin.sync-elearning') }}" method="POST">
                     @csrf
                     <button type="submit" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap transition">
@@ -107,6 +112,62 @@
         <main class="lg:col-span-9 space-y-6 min-w-0">
             @if(session('success'))
                 <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">{{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">{{ session('error') }}</div>
+            @endif
+
+            @if(auth()->user()->isSuperAdmin())
+                <!-- Menu Khusus Super Admin: Pengujian Email & WhatsApp -->
+                <div id="superadmin-test-panel" class="hidden bg-white rounded-3xl border border-amber-200 p-6 space-y-4 shadow-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase tracking-wider mb-1">Menu Khusus Super Admin</span>
+                            <h2 class="text-sm font-black text-slate-900">Pengujian Koneksi Email (SMTP) &amp; WhatsApp Gateway</h2>
+                            <p class="text-xs text-slate-500">Pastikan pengiriman Email dan laporan berkala WA berjalan normal ({{ now()->format('d M Y H:i') }} WIB).</p>
+                        </div>
+                        <form action="{{ route('care.admin.wa-digest.run') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition">Jalankan Digest WA 5 Jam</button>
+                        </form>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+                        <!-- Form Test Email -->
+                        <form action="{{ route('care.admin.test-email') }}" method="POST" class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                            @csrf
+                            <div class="font-extrabold text-slate-900">1. Pengujian Pengiriman Email</div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Email Tujuan *</label>
+                                <input type="email" name="email" value="{{ auth()->user()->email }}" placeholder="nama@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" required>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Subjek (Opsional)</label>
+                                <input type="text" name="subject" placeholder="[UJI COBA] Koneksi Email CARE Melayani IHI" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Isi Pesan (Opsional)</label>
+                                <textarea name="message" rows="2" placeholder="Kosongkan untuk menggunakan pesan standar..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer transition">Kirim Email Uji Coba</button>
+                        </form>
+
+                        <!-- Form Test WhatsApp -->
+                        <form action="{{ route('care.admin.test-whatsapp') }}" method="POST" class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                            @csrf
+                            <div class="font-extrabold text-slate-900">2. Pengujian Pengiriman WhatsApp (Fonnte)</div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Nomor WhatsApp Tujuan (628...) *</label>
+                                <input type="text" name="phone" value="{{ auth()->user()->whatsapp_number }}" placeholder="628123456789" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" required>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 mb-1">Isi Pesan WA (Opsional)</label>
+                                <textarea name="message" rows="4" placeholder="Kosongkan untuk menggunakan pesan standar..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold cursor-pointer transition">Kirim WhatsApp Uji Coba</button>
+                        </form>
+                    </div>
+                </div>
             @endif
 
             <!-- Panel Pengaturan Kontak WA, Email & Bidang Admin -->
