@@ -18,6 +18,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/tickets', [CareApiController::class, 'store']);
         Route::get('/tickets/{ticketNumber}', [CareApiController::class, 'show']);
         Route::patch('/tickets/{ticketNumber}', [CareApiController::class, 'update']);
+        Route::delete('/tickets/{ticketNumber}', [CareApiController::class, 'destroy']);
         Route::post('/tickets/{ticketNumber}/messages', [CareApiController::class, 'addMessage']);
         Route::post('/tickets/{ticketNumber}/assign', [CareApiController::class, 'assign']);
         Route::post('/tickets/{ticketNumber}/attachments', [CareApiController::class, 'uploadAttachment']);

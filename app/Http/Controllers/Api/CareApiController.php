@@ -199,6 +199,17 @@ class CareApiController extends Controller
         return response()->json(['success' => true, 'ticket' => $ticket]);
     }
 
+    public function destroy(string $ticketNumber): JsonResponse
+    {
+        $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $ticket->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tiket CARE berhasil dihapus.',
+        ]);
+    }
+
     public function feedback(Request $request, string $ticketNumber): JsonResponse
     {
         $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();

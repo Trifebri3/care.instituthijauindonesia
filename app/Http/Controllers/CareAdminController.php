@@ -186,6 +186,8 @@ class CareAdminController extends Controller
             $this->careService->transitionStatus($ticket, $validated['status'], Auth::id(), $validated['status_note'] ?? 'Diperbarui oleh admin');
         }
 
+        $this->syncToElearningComplaint($ticket->fresh(), null);
+
         return redirect()->route('care.admin.ticket', $ticket->ticket_number)
             ->with('success', 'Tiket berhasil diperbarui.');
     }
@@ -206,8 +208,48 @@ class CareAdminController extends Controller
             Auth::user()?->name
         );
 
+        $this->syncToElearningComplaint($ticket->fresh(), $validated['body']);
+
         return redirect()->route('care.admin.ticket', $ticket->ticket_number)
             ->with('success', 'Balasan terkirim melalui kanal ' . strtoupper($validated['channel']) . '.');
+    }
+
+    private function syncToElearningComplaint(Ticket $ticket, ?string $replyBody): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $complaintId = (int) ($ticket->context['legacy_complaint_id'] ?? 0);
+        if ($ticket->source_platform !== 'elearning' || $complaintId <= 0) {
+            return;
+        }
+
+        $elearningUrl = rtrim((string) env('ELEARNING_URL', 'https://e-learning.instituthijauindonesia.or.id'), '/');
+        $clientKey = (string) env('CARE_CLIENT_KEY', 'ihi-care-integration-key');
+        $mappedStatus = in_array($ticket->status, ['resolved', 'closed'], true)
+            ? 'resolved'
+            : (in_array($ticket->status, ['assigned', 'in_progress', 'waiting_user', 'waiting_internal'], true) ? 'processed' : 'pending');
+
+        try {
+            if ($replyBody) {
+                \Illuminate\Support\Facades\Http::timeout(5)
+                    ->withHeaders(['Accept' => 'application/json', 'X-CARE-CLIENT-KEY' => $clientKey])
+                    ->post("{$elearningUrl}/api/v1/complaints/{$complaintId}/respond", [
+                        'admin_response' => $replyBody,
+                        'status' => $mappedStatus === 'resolved' ? 'resolved' : 'processed',
+                        'notify_email' => false,
+                    ]);
+            } else {
+                \Illuminate\Support\Facades\Http::timeout(5)
+                    ->withHeaders(['Accept' => 'application/json', 'X-CARE-CLIENT-KEY' => $clientKey])
+                    ->patch("{$elearningUrl}/api/v1/complaints/{$complaintId}", [
+                        'status' => $mappedStatus,
+                    ]);
+            }
+        } catch (\Throwable $e) {
+            // Abaikan error jaringan agar UI CARE tetap responsif
+        }
     }
 
     public function addInternalNote(Request $request, string $ticketNumber)
