@@ -23,9 +23,13 @@ class WhatsAppQueueController extends Controller
      */
     public function webhook(Request $request)
     {
-        $sender = (string) ($request->input('sender') ?? $request->input('phone') ?? $request->input('from') ?? '');
-        $message = (string) ($request->input('message') ?? $request->input('text') ?? '');
+        $sender = (string) ($request->input('sender') ?? $request->input('pengirim') ?? $request->input('phone') ?? $request->input('from') ?? '');
+        $message = (string) ($request->input('message') ?? $request->input('pesan') ?? $request->input('text') ?? '');
         $name = $request->input('name') ?? $request->input('pushname');
+
+        if ($request->boolean('isgroup') || str_contains($sender, '@g.us')) {
+            return response()->json(['status' => 'ignored', 'reason' => 'group_message']);
+        }
 
         if (trim($sender) === '' || trim($message) === '') {
             return response()->json(['status' => 'ignored', 'reason' => 'empty sender or message']);

@@ -71,10 +71,17 @@ class WhatsAppQueueService
         if (! $activeTicket) {
             $ticket = $this->createNewSession($phone, $senderName);
             $this->logMessage($ticket, 'user', $phone, $senderName ?: $phone, $message);
-            $reply = $this->buildDivisionMenuMessage();
+            $reply = $this->buildDivisionMenuMessage($senderName);
             $this->logAndSendBot($ticket, $reply);
 
             return ['status' => 'menu_division', 'ticket' => $ticket->fresh('logs'), 'reply' => $reply];
+        }
+
+        if ($activeTicket->state === 'menu_division' && in_array($upper, ['HALO', 'HALLO', 'HI', 'HAI', 'MENU', 'MULAI', 'START', 'P'], true)) {
+            $this->logMessage($activeTicket, 'user', $phone, $senderName ?: $phone, $message);
+            $reply = $this->buildDivisionMenuMessage($senderName);
+            $this->logAndSendBot($activeTicket, $reply);
+            return ['status' => 'menu_division', 'ticket' => $activeTicket->fresh('logs'), 'reply' => $reply];
         }
 
         $this->logMessage($activeTicket, 'user', $phone, $senderName ?: ($activeTicket->verified_name ?: $phone), $message);
@@ -173,16 +180,23 @@ class WhatsAppQueueService
         ]);
     }
 
-    private function buildDivisionMenuMessage(): string
+    private function buildDivisionMenuMessage(?string $senderName = null): string
     {
-        $divisions = WaDivision::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+        $divisions = WaDivision::withCount(['operators' => fn ($q) => $q->where('is_active', true)])
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $sapaan = $senderName ? "Halo Kak *{$senderName}*!" : "Halo!";
+
         if ($divisions->isEmpty()) {
-            return "Halo! Selamat datang di *CARE Institut Hijau Indonesia*.\nSaat ini belum ada divisi layanan WhatsApp yang aktif. Silakan hubungi kami kembali nanti.";
+            return "{$sapaan} Selamat datang di layanan resmi *CARE Institut Hijau Indonesia*.\nSaat ini belum ada divisi layanan WhatsApp yang aktif. Silakan hubungi kami kembali nanti.";
         }
 
         $lines = [
-            "Halo! Selamat datang di layanan resmi *CARE Institut Hijau Indonesia*.",
-            "Silakan balas dengan *ANGKA* sesuai layanan yang Anda butuhkan:",
+            "{$sapaan} Selamat datang di layanan resmi *CARE Institut Hijau Indonesia*.",
+            "Kami siap membantu Anda. Silakan pilih layanan dengan membalas *ANGKA* berikut:",
             "",
         ];
         foreach ($divisions as $idx => $div) {
@@ -191,7 +205,7 @@ class WhatsAppQueueService
             $lines[] = "*{$num}.* {$div->name}{$desc}";
         }
         $lines[] = "";
-        $lines[] = "_Ketik angka pilihan Anda (contoh: 1)_";
+        $lines[] = "Balas dengan *ANGKA saja* sesuai kebutuhan Anda (contoh: *1*).";
 
         return implode("\n", $lines);
     }
