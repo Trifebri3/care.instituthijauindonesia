@@ -55,7 +55,7 @@ class CareService
         }
 
         if (ApiClient::count() === 0) {
-            $defaultKey = (string) env('CARE_DEFAULT_CLIENT_KEY', 'ihi-care-integration-key');
+            $defaultKey = (string) config('services.elearning.client_key', 'ihi-care-integration-key');
             foreach ([
                 ['name' => 'E-Learning LMS', 'platform_slug' => 'elearning'],
                 ['name' => 'Portal Program IHI', 'platform_slug' => 'program'],
@@ -534,14 +534,14 @@ class CareService
         if (app()->runningUnitTests()) {
             return;
         }
-        $token = (string) env('FONNTE_TOKEN', '');
+        $token = (string) config('services.fonnte.token', '');
         if ($token === '') {
             return;
         }
         try {
             Http::timeout(4)
                 ->withHeaders(['Authorization' => $token])
-                ->post((string) env('FONNTE_ENDPOINT', 'https://api.fonnte.com/send'), [
+                ->post((string) config('services.fonnte.endpoint', 'https://api.fonnte.com/send'), [
                     'target' => $phone,
                     'message' => $message,
                 ]);

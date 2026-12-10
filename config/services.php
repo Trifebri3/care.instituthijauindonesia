@@ -47,4 +47,15 @@ return [
         'api_key' => (string) env('LMS_API_KEY', ''),
     ],
 
+    'elearning' => [
+        'url' => rtrim((string) env('ELEARNING_URL', 'https://e-learning.instituthijauindonesia.or.id'), '/'),
+        'client_key' => (string) env('CARE_CLIENT_KEY', env('CARE_DEFAULT_CLIENT_KEY', 'ihi-care-integration-key')),
+    ],
+
+    'fonnte' => [
+        'token' => (string) env('FONNTE_TOKEN', '14bLfhzs11EdUvkZADqA'),
+        'sender' => (string) env('FONNTE_SENDER', '6287889645086'),
+        'endpoint' => (string) env('FONNTE_ENDPOINT', 'https://api.fonnte.com/send'),
+    ],
+
 ];

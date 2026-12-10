@@ -45,8 +45,8 @@ class MigrateLegacyComplaintsCommand extends Command
         }
 
         if ($elRows->isEmpty()) {
-            $elearningUrl = rtrim((string) env('ELEARNING_URL', 'https://e-learning.instituthijauindonesia.or.id'), '/');
-            $clientKey = (string) env('CARE_CLIENT_KEY', 'ihi-care-integration-key');
+            $elearningUrl = rtrim((string) config('services.elearning.url', 'https://e-learning.instituthijauindonesia.or.id'), '/');
+            $clientKey = (string) config('services.elearning.client_key', 'ihi-care-integration-key');
             try {
                 $page = 1;
                 do {

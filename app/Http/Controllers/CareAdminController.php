@@ -270,8 +270,8 @@ class CareAdminController extends Controller
             return;
         }
 
-        $elearningUrl = rtrim((string) env('ELEARNING_URL', 'https://e-learning.instituthijauindonesia.or.id'), '/');
-        $clientKey = (string) env('CARE_CLIENT_KEY', 'ihi-care-integration-key');
+        $elearningUrl = rtrim((string) config('services.elearning.url', 'https://e-learning.instituthijauindonesia.or.id'), '/');
+        $clientKey = (string) config('services.elearning.client_key', 'ihi-care-integration-key');
         $mappedStatus = in_array($ticket->status, ['resolved', 'closed'], true)
             ? 'resolved'
             : (in_array($ticket->status, ['assigned', 'in_progress', 'waiting_user', 'waiting_internal'], true) ? 'processed' : 'pending');
@@ -375,7 +375,7 @@ class CareAdminController extends Controller
                 ->with('success', 'Pengujian WhatsApp berhasil disimulasikan ke ' . $validated['phone'] . '.');
         }
 
-        $token = (string) env('FONNTE_TOKEN', '');
+        $token = (string) config('services.fonnte.token', '');
         if ($token === '') {
             return redirect()->route('care.admin.dashboard')
                 ->with('error', 'Pengujian WhatsApp gagal: FONNTE_TOKEN belum diisi di .env server.');
@@ -384,7 +384,7 @@ class CareAdminController extends Controller
         try {
             $resp = \Illuminate\Support\Facades\Http::timeout(8)
                 ->withHeaders(['Authorization' => $token])
-                ->post((string) env('FONNTE_ENDPOINT', 'https://api.fonnte.com/send'), [
+                ->post((string) config('services.fonnte.endpoint', 'https://api.fonnte.com/send'), [
                     'target' => $validated['phone'],
                     'message' => $body,
                 ]);
