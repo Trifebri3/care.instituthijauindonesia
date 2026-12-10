@@ -55,9 +55,33 @@ class CareAdminController extends Controller
         $this->careService->ensureDefaults();
         /** @var User $currentUser */
         $currentUser = Auth::user();
-        $managedProgramIds = $currentUser->isSuperAdmin() ? null : $currentUser->getManagedProgramIds();
+        $isSuperAdmin = $currentUser->isSuperAdmin();
+        $managedProgramIds = $isSuperAdmin ? null : $currentUser->getManagedProgramIds();
+
+        $activeView = $request->string('view')->trim()->value() ?: 'inbox';
+        if (!$isSuperAdmin && in_array($activeView, ['analytics', 'diagnostics', 'integrations'], true)) {
+            $activeView = 'inbox';
+        }
 
         $stats = $this->careService->getOverviewStats($managedProgramIds);
+
+        $itBase = Ticket::query()->where(function ($q) {
+            $q->whereHas('category', fn ($c) => $c->where('slug', 'technical_support'))
+                ->orWhereHas('department', fn ($d) => $d->where('code', 'DTI'));
+        });
+        if ($managedProgramIds !== null) {
+            if (empty($managedProgramIds)) {
+                $itBase->whereRaw('1 = 0');
+            } else {
+                $itBase->whereIn('context_json->program_id', $managedProgramIds);
+            }
+        }
+        $itStats = [
+            'total' => (clone $itBase)->count(),
+            'open' => (clone $itBase)->whereNotIn('status', ['resolved', 'closed'])->count(),
+            'urgent' => (clone $itBase)->whereNotIn('status', ['resolved', 'closed'])->whereIn('priority', ['high', 'urgent'])->count(),
+            'resolved' => (clone $itBase)->whereIn('status', ['resolved', 'closed'])->count(),
+        ];
 
         $query = Ticket::query()
             ->with(['category:id,name,slug', 'department:id,name,code', 'assignedAgent:id,name'])
@@ -69,6 +93,19 @@ class CareAdminController extends Controller
             } else {
                 $query->whereIn('context_json->program_id', $managedProgramIds);
             }
+        }
+
+        if ($activeView === 'it') {
+            $query->where(function ($q) {
+                $q->whereHas('category', fn ($c) => $c->where('slug', 'technical_support'))
+                    ->orWhereHas('department', fn ($d) => $d->where('code', 'DTI'));
+            });
+        }
+
+        if ($request->string('sla')->trim()->value() === 'breached') {
+            $query->whereNotIn('status', ['resolved', 'closed'])
+                ->whereNotNull('sla_due_at')
+                ->where('sla_due_at', '<', now());
         }
 
         if ($source = $request->string('source')->trim()->value()) {
@@ -98,7 +135,16 @@ class CareAdminController extends Controller
         $apiClients = ApiClient::orderBy('name')->get();
         $unreadNotificationsCount = CareNotification::where('user_id', Auth::id())->where('is_read', false)->count();
 
-        return view('care.admin.dashboard', compact('stats', 'tickets', 'departments', 'categories', 'apiClients', 'unreadNotificationsCount'));
+        return view('care.admin.dashboard', compact(
+            'stats',
+            'itStats',
+            'activeView',
+            'tickets',
+            'departments',
+            'categories',
+            'apiClients',
+            'unreadNotificationsCount'
+        ));
     }
 
     public function updateProfile(Request $request)
@@ -232,6 +278,19 @@ class CareAdminController extends Controller
 
         return redirect()->route('care.admin.ticket', $ticket->ticket_number)
             ->with('success', 'Tiket berhasil diperbarui.');
+    }
+
+    public function quickResolve(string $ticketNumber)
+    {
+        $ticket = Ticket::where('ticket_number', $ticketNumber)->firstOrFail();
+        $this->authorizeTicketAccess($ticket);
+
+        if (!in_array($ticket->status, ['resolved', 'closed'], true)) {
+            $this->careService->transitionStatus($ticket, 'resolved', Auth::id(), 'Diselesaikan cepat oleh ' . (Auth::user()?->name ?? 'Admin'));
+            $this->syncToElearningComplaint($ticket->fresh(), null);
+        }
+
+        return back()->with('success', 'Tiket ' . $ticket->ticket_number . ' ditandai SELESAI (Resolved).');
     }
 
     public function replyTicket(Request $request, string $ticketNumber)

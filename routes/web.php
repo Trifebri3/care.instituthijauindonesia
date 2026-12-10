@@ -30,6 +30,7 @@ Route::middleware(['auth', EnsureCareStaff::class])->prefix('admin')->name('care
     Route::get('/', [CareAdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/tickets/{ticketNumber}', [CareAdminController::class, 'showTicket'])->name('ticket');
     Route::patch('/tickets/{ticketNumber}', [CareAdminController::class, 'updateTicket'])->name('ticket.update');
+    Route::post('/tickets/{ticketNumber}/quick-resolve', [CareAdminController::class, 'quickResolve'])->name('ticket.quick-resolve');
     Route::post('/tickets/{ticketNumber}/reply', [CareAdminController::class, 'replyTicket'])->name('ticket.reply');
     Route::post('/tickets/{ticketNumber}/notes', [CareAdminController::class, 'addInternalNote'])->name('ticket.notes');
     Route::post('/profile-contacts', [CareAdminController::class, 'updateProfile'])->name('profile.update');
