@@ -33,6 +33,12 @@
                 </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <form action="{{ route('care.admin.sync-elearning') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap transition">
+                        Sync E-Learning
+                    </button>
+                </form>
                 <button type="button" onclick="enableCarePwaNotifications()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-bold cursor-pointer hover:bg-emerald-100 whitespace-nowrap transition">
                     Notif (<span id="care-unread-badge">{{ $unreadNotificationsCount ?? 0 }}</span>)
                 </button>

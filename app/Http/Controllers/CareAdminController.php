@@ -220,7 +220,7 @@ class CareAdminController extends Controller
             return;
         }
 
-        $complaintId = (int) ($ticket->context['legacy_complaint_id'] ?? 0);
+        $complaintId = (int) ($ticket->context_json['legacy_complaint_id'] ?? 0);
         if ($ticket->source_platform !== 'elearning' || $complaintId <= 0) {
             return;
         }
@@ -265,5 +265,12 @@ class CareAdminController extends Controller
 
         return redirect()->route('care.admin.ticket', $ticket->ticket_number)
             ->with('success', 'Catatan internal berhasil disimpan.');
+    }
+
+    public function syncElearning()
+    {
+        \Illuminate\Support\Facades\Artisan::call('care:migrate-legacy');
+        return redirect()->route('care.admin.dashboard')
+            ->with('success', 'Sinkronisasi data pengaduan dari E-Learning & Program selesai dijalankan.');
     }
 }

@@ -9,6 +9,7 @@ use App\Models\TicketStatusHistory;
 use App\Services\CareService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -28,81 +29,122 @@ class MigrateLegacyComplaintsCommand extends Command
             ['Sumber', 'Ditemukan', 'Disalin', 'Dilewati (Sudah Ada / Error)'],
         ];
 
-        // 1. Copy E-Learning complaints
+        // 1. Copy E-Learning complaints (DB direct, fallback to REST API)
         $elFound = 0;
         $elCopied = 0;
         $elSkipped = 0;
+        $elRows = collect();
+
         try {
             $elConn = DB::connection('elearning_mysql');
             if (Schema::connection('elearning_mysql')->hasTable('complaints')) {
-                $rows = $elConn->table('complaints')->orderBy('id')->get();
-                $elFound = $rows->count();
-
-                foreach ($rows as $row) {
-                    $legacyRef = 'elearning:complaint:' . $row->id;
-                    $dedup = hash('sha256', $legacyRef);
-                    if (Ticket::where('dedup_hash', $dedup)->exists()) {
-                        $elSkipped++;
-                        continue;
-                    }
-
-                    if ($dryRun) {
-                        $elCopied++;
-                        continue;
-                    }
-
-                    $catSlug = match (strtoupper((string) ($row->type ?? ''))) {
-                        'IT' => 'technical_support',
-                        'PROGRAM', 'PELANGGARAN' => 'complaint',
-                        default => 'consultation',
-                    };
-                    $cat = $categories->get($catSlug) ?? $categories->first();
-                    $status = in_array(Str::lower((string) ($row->status ?? '')), ['resolved', 'closed', 'selesai', 'done'], true) ? 'resolved' : 'new';
-
-                    $nextSeq = (Ticket::max('id') ?? 0) + 1;
-                    $ticket = Ticket::create([
-                        'ticket_number' => sprintf('CARE-%s-%04d', now()->format('Y'), $nextSeq),
-                        'source_platform' => 'elearning',
-                        'requester_name' => $row->user_name ?? 'Peserta E-Learning',
-                        'requester_email' => $row->user_email ?? null,
-                        'service_category_id' => $cat?->id,
-                        'department_id' => $cat?->default_department_id,
-                        'subject' => Str::limit((string) ($row->subject ?? 'Pengaduan E-Learning'), 210),
-                        'description' => (string) ($row->content ?? ''),
-                        'context_json' => [
-                            'legacy_ref' => $legacyRef,
-                            'program_id' => $row->program_id ?? null,
-                            'program_name' => $row->program_name ?? null,
-                            'evidence_link' => $row->evidence_link ?? null,
-                        ],
-                        'priority' => $cat?->default_priority ?? 'normal',
-                        'status' => $status,
-                        'sla_due_at' => now()->addMinutes($cat?->sla_resolution_minutes ?? 1440),
-                        'dedup_hash' => $dedup,
-                    ]);
-
-                    TicketMessage::create([
-                        'ticket_id' => $ticket->id,
-                        'sender_type' => 'user',
-                        'sender_name' => $ticket->requester_name,
-                        'channel' => 'web',
-                        'body' => $ticket->description,
-                        'is_public' => true,
-                    ]);
-
-                    TicketStatusHistory::create([
-                        'ticket_id' => $ticket->id,
-                        'from_status' => null,
-                        'to_status' => $status,
-                        'note' => 'Migrasi data lama dari E-Learning',
-                        'created_at' => now(),
-                    ]);
-
-                    $elCopied++;
-                }
+                $elRows = $elConn->table('complaints')->orderBy('id')->get();
             }
         } catch (\Throwable $e) {
-            $this->warn('Koneksi elearning_mysql dilewati: ' . $e->getMessage());
+            $this->warn('Koneksi elearning_mysql dilewati, mencoba via API E-Learning: ' . $e->getMessage());
+        }
+
+        if ($elRows->isEmpty()) {
+            $elearningUrl = rtrim((string) env('ELEARNING_URL', 'https://e-learning.instituthijauindonesia.or.id'), '/');
+            $clientKey = (string) env('CARE_CLIENT_KEY', 'ihi-care-integration-key');
+            try {
+                $page = 1;
+                do {
+                    $resp = Http::timeout(8)
+                        ->withHeaders(['Accept' => 'application/json', 'X-CARE-CLIENT-KEY' => $clientKey])
+                        ->get("{$elearningUrl}/api/v1/complaints", ['per_page' => 100, 'page' => $page]);
+                    if (!$resp->successful()) {
+                        break;
+                    }
+                    $items = $resp->json('data.data') ?? [];
+                    foreach ($items as $item) {
+                        $elRows->push((object) $item);
+                    }
+                    $lastPage = (int) ($resp->json('data.last_page') ?? 1);
+                    $page++;
+                } while ($page <= $lastPage);
+            } catch (\Throwable $e) {
+                $this->warn('API E-Learning tidak terjangkau: ' . $e->getMessage());
+            }
+        }
+
+        $elFound = $elRows->count();
+        foreach ($elRows as $row) {
+            $legacyRef = 'elearning:complaint:' . $row->id;
+            $dedup = hash('sha256', $legacyRef);
+            if (Ticket::where('dedup_hash', $dedup)->exists()) {
+                $elSkipped++;
+                continue;
+            }
+
+            if ($dryRun) {
+                $elCopied++;
+                continue;
+            }
+
+            $catSlug = match (strtoupper((string) ($row->type ?? ''))) {
+                'IT' => 'technical_support',
+                'PROGRAM', 'PELANGGARAN' => 'complaint',
+                default => 'consultation',
+            };
+            $cat = $categories->get($catSlug) ?? $categories->first();
+            $status = in_array(Str::lower((string) ($row->status ?? '')), ['resolved', 'closed', 'selesai', 'done'], true)
+                ? 'resolved'
+                : (Str::lower((string) ($row->status ?? '')) === 'processed' ? 'in_progress' : 'new');
+
+            $nextSeq = (Ticket::max('id') ?? 0) + 1;
+            $ticket = Ticket::create([
+                'ticket_number' => sprintf('CARE-%s-%04d', now()->format('Y'), $nextSeq),
+                'source_platform' => 'elearning',
+                'requester_name' => $row->user_name ?? 'Peserta E-Learning',
+                'requester_email' => $row->user_email ?? null,
+                'service_category_id' => $cat?->id,
+                'department_id' => $cat?->default_department_id,
+                'subject' => Str::limit((string) ($row->subject ?? 'Pengaduan E-Learning'), 210),
+                'description' => (string) ($row->content ?? ''),
+                'context_json' => [
+                    'legacy_ref' => $legacyRef,
+                    'legacy_complaint_id' => (int) $row->id,
+                    'type' => $row->type ?? null,
+                    'program_id' => $row->program_id ?? null,
+                    'program_name' => $row->program_name ?? null,
+                    'evidence_link' => $row->evidence_link ?? null,
+                ],
+                'priority' => $cat?->default_priority ?? 'normal',
+                'status' => $status,
+                'sla_due_at' => now()->addMinutes($cat?->sla_resolution_minutes ?? 1440),
+                'dedup_hash' => $dedup,
+            ]);
+
+            TicketMessage::create([
+                'ticket_id' => $ticket->id,
+                'sender_type' => 'user',
+                'sender_name' => $ticket->requester_name,
+                'channel' => 'web',
+                'body' => $ticket->description,
+                'is_public' => true,
+            ]);
+
+            if (!empty($row->admin_response)) {
+                TicketMessage::create([
+                    'ticket_id' => $ticket->id,
+                    'sender_type' => 'agent',
+                    'sender_name' => 'Admin E-Learning',
+                    'channel' => 'web',
+                    'body' => (string) $row->admin_response,
+                    'is_public' => true,
+                ]);
+            }
+
+            TicketStatusHistory::create([
+                'ticket_id' => $ticket->id,
+                'from_status' => null,
+                'to_status' => $status,
+                'note' => 'Migrasi data dari E-Learning',
+                'created_at' => now(),
+            ]);
+
+            $elCopied++;
         }
         $summary[] = ['E-Learning (complaints)', $elFound, $elCopied, $elSkipped];
 
