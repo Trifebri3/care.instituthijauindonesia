@@ -72,20 +72,22 @@
                 <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Antrean Layanan</div>
 
                 <a href="{{ route('care.admin.dashboard', ['view' => 'inbox']) }}"
-                   class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ $view === 'inbox' && !request('status') && !request('sla') ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-50' }}">
+                   class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ $view === 'inbox' && !request('status') && !request('sla') && empty($selectedProgramId) ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-50' }}">
                     <span>Semua Tiket (Inbox)</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $view === 'inbox' && !request('status') && !request('sla') ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $stats['total_tickets'] }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $view === 'inbox' && !request('status') && !request('sla') && empty($selectedProgramId) ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $stats['total_tickets'] }}</span>
                 </a>
 
-                <!-- HIGHLIGHT KHUSUS LAYANAN IT -->
-                <a href="{{ route('care.admin.dashboard', ['view' => 'it']) }}"
-                   class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-extrabold transition {{ $view === 'it' ? 'bg-sky-600 text-white shadow-xs' : 'bg-sky-50/80 text-sky-900 border border-sky-200/80 hover:bg-sky-100' }}">
-                    <span class="flex items-center gap-2">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        <span>Layanan &amp; Kendala IT</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $view === 'it' ? 'bg-white/25 text-white' : 'bg-sky-600 text-white' }}">{{ $itStats['open'] }}</span>
-                </a>
+                @if($isSuper)
+                    <!-- HIGHLIGHT KHUSUS LAYANAN IT (SUPER ADMIN ONLY) -->
+                    <a href="{{ route('care.admin.dashboard', ['view' => 'it']) }}"
+                       class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-extrabold transition {{ $view === 'it' ? 'bg-sky-600 text-white shadow-xs' : 'bg-sky-50/80 text-sky-900 border border-sky-200/80 hover:bg-sky-100' }}">
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            <span>Layanan &amp; Kendala IT</span>
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $view === 'it' ? 'bg-white/25 text-white' : 'bg-sky-600 text-white' }}">{{ $itStats['open'] }}</span>
+                    </a>
+                @endif
 
                 <a href="{{ route('care.admin.dashboard', ['view' => 'inbox', 'status' => 'new']) }}"
                    class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition {{ request('status') === 'new' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'text-slate-600 hover:bg-slate-50' }}">
@@ -111,6 +113,25 @@
                     <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">{{ $stats['completed_tickets'] }}</span>
                 </a>
             </div>
+
+            @if(!$isSuper && isset($managedProgramsList) && $managedProgramsList->isNotEmpty())
+                <!-- Menu Program yang Dikelola (Admin Program Multi-Program) -->
+                <div class="bg-white rounded-3xl border border-emerald-200/80 p-3.5 space-y-1 shadow-2xs">
+                    <div class="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Program yang Dikelola</div>
+                    <a href="{{ route('care.admin.dashboard', ['view' => 'inbox']) }}"
+                       class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition {{ empty($selectedProgramId) && $view === 'inbox' ? 'bg-emerald-50 text-emerald-800' : 'text-slate-600 hover:bg-slate-50' }}">
+                        <span>Semua Program Saya</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">{{ $managedProgramsList->count() }}</span>
+                    </a>
+                    @foreach($managedProgramsList as $mp)
+                        <a href="{{ route('care.admin.dashboard', ['view' => 'inbox', 'program_id' => $mp->id]) }}"
+                           class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-bold transition {{ (int) ($selectedProgramId ?? 0) === (int) $mp->id ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-50' }}">
+                            <span class="truncate">{{ $mp->name }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 {{ (int) ($selectedProgramId ?? 0) === (int) $mp->id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700' }}">{{ $mp->count }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
 
             <!-- Menu 2: Pengaturan & Alat Admin (Separated Menus) -->
             <div class="bg-white rounded-3xl border border-slate-200/80 p-3.5 space-y-1 shadow-2xs">
@@ -392,6 +413,9 @@
                     <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Filter Service Inbox</h2>
                     <form method="GET" action="{{ route('care.admin.dashboard') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
                         <input type="hidden" name="view" value="{{ $view }}">
+                        @if(!empty($selectedProgramId))
+                            <input type="hidden" name="program_id" value="{{ $selectedProgramId }}">
+                        @endif
                         <input type="text" name="q" value="{{ request('q') }}" placeholder="No. tiket / subjek / nama..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs">
                         <select name="source" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
                             <option value="">Semua Platform</option>

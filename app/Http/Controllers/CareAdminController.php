@@ -59,43 +59,85 @@ class CareAdminController extends Controller
         $managedProgramIds = $isSuperAdmin ? null : $currentUser->getManagedProgramIds();
 
         $activeView = $request->string('view')->trim()->value() ?: 'inbox';
-        if (!$isSuperAdmin && in_array($activeView, ['analytics', 'diagnostics', 'integrations'], true)) {
+        if (!$isSuperAdmin && in_array($activeView, ['it', 'analytics', 'diagnostics', 'integrations'], true)) {
             $activeView = 'inbox';
         }
 
-        $stats = $this->careService->getOverviewStats($managedProgramIds);
+        $excludeIt = !$isSuperAdmin;
+        $selectedProgramId = $request->integer('program_id') ?: null;
+        $scopedProgramIds = $managedProgramIds;
+        if ($managedProgramIds !== null && $selectedProgramId) {
+            $scopedProgramIds = in_array($selectedProgramId, $managedProgramIds, true) ? [$selectedProgramId] : [];
+        }
 
-        $itBase = Ticket::query()->where(function ($q) {
-            $q->whereHas('category', fn ($c) => $c->where('slug', 'technical_support'))
-                ->orWhereHas('department', fn ($d) => $d->where('code', 'DTI'));
-        });
-        if ($managedProgramIds !== null) {
-            if (empty($managedProgramIds)) {
-                $itBase->whereRaw('1 = 0');
-            } else {
-                $itBase->whereIn('context_json->program_id', $managedProgramIds);
+        $stats = $this->careService->getOverviewStats($scopedProgramIds, $excludeIt);
+
+        $itStats = ['total' => 0, 'open' => 0, 'urgent' => 0, 'resolved' => 0];
+        if ($isSuperAdmin) {
+            $itBase = Ticket::query()->where(function ($q) {
+                $q->whereHas('category', fn ($c) => $c->where('slug', 'technical_support'))
+                    ->orWhereHas('department', fn ($d) => $d->where('code', 'DTI'));
+            });
+            $itStats = [
+                'total' => (clone $itBase)->count(),
+                'open' => (clone $itBase)->whereNotIn('status', ['resolved', 'closed'])->count(),
+                'urgent' => (clone $itBase)->whereNotIn('status', ['resolved', 'closed'])->whereIn('priority', ['high', 'urgent'])->count(),
+                'resolved' => (clone $itBase)->whereIn('status', ['resolved', 'closed'])->count(),
+            ];
+        }
+
+        $managedProgramsList = collect();
+        if (!$isSuperAdmin && !empty($managedProgramIds)) {
+            $programNamesMap = [];
+            if (!app()->runningUnitTests()) {
+                try {
+                    $programNamesMap = \Illuminate\Support\Facades\DB::connection('program_mysql')
+                        ->table('programs')
+                        ->whereIn('id', $managedProgramIds)
+                        ->pluck('name', 'id')
+                        ->all();
+                } catch (\Throwable $e) {
+                    $programNamesMap = [];
+                }
+            }
+
+            foreach ($managedProgramIds as $pid) {
+                $pCount = Ticket::query()
+                    ->where('context_json->program_id', $pid)
+                    ->whereDoesntHave('category', fn ($c) => $c->where('slug', 'technical_support'))
+                    ->whereDoesntHave('department', fn ($d) => $d->where('code', 'DTI'))
+                    ->count();
+
+                $fallbackName = Ticket::query()
+                    ->where('context_json->program_id', $pid)
+                    ->value('context_json->program_name');
+
+                $managedProgramsList->push((object) [
+                    'id' => $pid,
+                    'name' => $programNamesMap[$pid] ?? ($fallbackName ?: 'Program #' . $pid),
+                    'count' => $pCount,
+                ]);
             }
         }
-        $itStats = [
-            'total' => (clone $itBase)->count(),
-            'open' => (clone $itBase)->whereNotIn('status', ['resolved', 'closed'])->count(),
-            'urgent' => (clone $itBase)->whereNotIn('status', ['resolved', 'closed'])->whereIn('priority', ['high', 'urgent'])->count(),
-            'resolved' => (clone $itBase)->whereIn('status', ['resolved', 'closed'])->count(),
-        ];
 
         $query = Ticket::query()
             ->with(['category:id,name,slug', 'department:id,name,code', 'assignedAgent:id,name'])
             ->latest('id');
 
-        if ($managedProgramIds !== null) {
-            if (empty($managedProgramIds)) {
+        if ($scopedProgramIds !== null) {
+            if (empty($scopedProgramIds)) {
                 $query->whereRaw('1 = 0');
             } else {
-                $query->whereIn('context_json->program_id', $managedProgramIds);
+                $query->whereIn('context_json->program_id', $scopedProgramIds);
             }
         }
 
-        if ($activeView === 'it') {
+        if ($excludeIt) {
+            $query->whereDoesntHave('category', fn ($c) => $c->where('slug', 'technical_support'))
+                ->whereDoesntHave('department', fn ($d) => $d->where('code', 'DTI'));
+        }
+
+        if ($activeView === 'it' && $isSuperAdmin) {
             $query->where(function ($q) {
                 $q->whereHas('category', fn ($c) => $c->where('slug', 'technical_support'))
                     ->orWhereHas('department', fn ($d) => $d->where('code', 'DTI'));
@@ -139,6 +181,8 @@ class CareAdminController extends Controller
             'stats',
             'itStats',
             'activeView',
+            'managedProgramsList',
+            'selectedProgramId',
             'tickets',
             'departments',
             'categories',
@@ -209,6 +253,11 @@ class CareAdminController extends Controller
         $user = Auth::user();
         if ($user->isSuperAdmin()) {
             return;
+        }
+
+        $isItTicket = ($ticket->category?->slug === 'technical_support') || ($ticket->department?->code === 'DTI');
+        if ($isItTicket) {
+            abort(403, 'Akses ditolak: Tiket kendala teknis/IT ditangani oleh Tim IT & Super Admin.');
         }
 
         $ticketProgramId = (int) ($ticket->context_json['program_id'] ?? 0);

@@ -105,7 +105,7 @@ class CareService
 
         $priority = $data['priority'] ?? $category?->default_priority ?? 'normal';
         $departmentId = $data['department_id'] ?? $category?->default_department_id;
-        if (empty($data['department_id']) && !empty($data['context']['program_id'])) {
+        if (empty($data['department_id']) && !empty($data['context']['program_id']) && $categorySlug !== 'technical_support') {
             $programDeptId = Department::where('code', 'PROGRAM')->value('id');
             if ($programDeptId) {
                 $departmentId = $programDeptId;
@@ -281,9 +281,9 @@ class CareService
         return $fb;
     }
 
-    public function getOverviewStats(?array $managedProgramIds = null): array
+    public function getOverviewStats(?array $managedProgramIds = null, bool $excludeIt = false): array
     {
-        $base = function () use ($managedProgramIds) {
+        $base = function () use ($managedProgramIds, $excludeIt) {
             $q = Ticket::query();
             if ($managedProgramIds !== null) {
                 if (empty($managedProgramIds)) {
@@ -291,6 +291,10 @@ class CareService
                 } else {
                     $q->whereIn('context_json->program_id', $managedProgramIds);
                 }
+            }
+            if ($excludeIt) {
+                $q->whereDoesntHave('category', fn ($c) => $c->where('slug', 'technical_support'))
+                    ->whereDoesntHave('department', fn ($d) => $d->where('code', 'DTI'));
             }
             return $q;
         };

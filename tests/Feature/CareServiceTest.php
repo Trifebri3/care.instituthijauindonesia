@@ -292,6 +292,15 @@ class CareServiceTest extends TestCase
             'context' => ['program_id' => 99, 'program_name' => 'Other Program 99'],
         ], $headers)->assertStatus(201)->json('ticket.ticket_number');
 
+        $tIt12 = $this->postJson('/api/v1/tickets', [
+            'source' => 'elearning',
+            'service_type' => 'technical_support',
+            'subject' => 'Error Login SSO Program 12',
+            'description' => 'Kendala teknis sistem login.',
+            'user' => ['name' => 'Peserta IT', 'email' => 'pit@example.com'],
+            'context' => ['program_id' => 12, 'program_name' => 'Green Youth 12'],
+        ], $headers)->assertStatus(201)->json('ticket.ticket_number');
+
         $adminProgram = User::factory()->create([
             'name' => 'Admin Program 12',
             'email' => 'admin12@instituthijauindonesia.or.id',
@@ -299,16 +308,24 @@ class CareServiceTest extends TestCase
             'managed_program_ids' => [12],
         ]);
 
-        // Admin Program 12 hanya melihat tiket Program 12, tidak melihat Program 99
+        // Admin Program 12 hanya melihat tiket Program 12 non-IT, tidak melihat Program 99 maupun tiket IT
         $this->actingAs($adminProgram)
             ->get(route('care.admin.dashboard'))
             ->assertOk()
             ->assertSee($t12)
+            ->assertSee('Program yang Dikelola')
+            ->assertSee('Green Youth 12')
+            ->assertDontSee('Layanan &amp; Kendala IT', false)
+            ->assertDontSee($tIt12)
             ->assertDontSee($t99);
 
         $this->actingAs($adminProgram)
             ->get(route('care.admin.ticket', $t12))
             ->assertOk();
+
+        $this->actingAs($adminProgram)
+            ->get(route('care.admin.ticket', $tIt12))
+            ->assertStatus(403);
 
         $this->actingAs($adminProgram)
             ->get(route('care.admin.ticket', $t99))
